@@ -68,7 +68,7 @@
   }
   .hero {
     text-align: center;
-    padding-bottom: clamp(8px, 6.6vh, 96px);
+    padding-bottom: clamp(8px, 5.6vh, 86px);
   }
   h1 {
     margin: 0;
@@ -92,14 +92,6 @@
     letter-spacing: .2em;
     color: rgba(246, 239, 226, .7);
     animation: rise 1.6s cubic-bezier(.2, .7, .2, 1) .42s both;
-  }
-  .count {
-    margin: clamp(16px, 2.4vw, 26px) 0 0;
-    font-size: clamp(10px, 1.02vw, 12px);
-    letter-spacing: .28em;
-    color: rgba(255, 208, 140, .62);
-    font-variant-numeric: tabular-nums;
-    animation: rise 1.6s cubic-bezier(.2, .7, .2, 1) .6s both;
   }
   .hint {
     position: fixed;
@@ -125,7 +117,7 @@
     .topbar { letter-spacing: .2em; }
   }
   @media (prefers-reduced-motion: reduce) {
-    h1, .sub, .count { animation: none; }
+    h1, .sub { animation: none; }
     .topbar .dot { animation: none; }
   }
   .music {
@@ -260,7 +252,6 @@
     <div class="hero">
       <h1>Merry Christmas</h1>
       <p class="sub">愿这一树的灯火，替你守着整个冬天的温柔</p>
-      <p class="count" id="countdown">距 2026 圣诞 · 21 天</p>
     </div>
   </div>
 
@@ -383,7 +374,7 @@
   var LEAF_KEYS = ["leafA", "leafA", "leafB", "leafB", "leafD"];
   var LIGHT_KEYS = ["gold", "gold", "gold", "red", "ice", "white"];
 
-  /* 轮廓更接近真杉：顶部收锐，下部鼓开 */
+  /* 轮廓接近真杉：顶部收锐，下部鼓开 */
   function surfaceRadius(t) {
     var r = 3.5 + MAXR * Math.pow(t, 1.26);
     var tier = (t * 11) % 1;
@@ -419,7 +410,7 @@
       });
     }
 
-    /* 树尖：数量再降一档，并向轴心收拢，让尖顶成锥形而不是平头 */
+    /* 树尖：数量降档并向轴心收拢，让尖顶成锥形而不是平头 */
     for (var q2 = 0; q2 < 260; q2++) {
       var tp = Math.pow(Math.random(), 2.0) * 0.22;
       var ap = Math.random() * TAU;
@@ -1048,7 +1039,7 @@
     cx = W / 2;
     cyBase = H * 0.415;
     cy = cyBase;
-    Sbase = Math.min((H * 0.598) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
+    Sbase = Math.min((H * 0.628) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
     S = Sbase;
 
     buildBackground();
@@ -1376,29 +1367,6 @@
     pointerOn = false;
   });
 
-  var cdEl = document.getElementById("countdown");
-  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
-
-  function tickCountdown() {
-    var now = new Date();
-    var year = now.getFullYear();
-    var target = new Date(year, 11, 25, 0, 0, 0);
-    if (now > target) {
-      target = new Date(year + 1, 11, 25, 0, 0, 0);
-    }
-    var diff = target - now;
-    if (diff <= 0) {
-      cdEl.textContent = "圣诞快乐 · Merry Christmas";
-      return;
-    }
-    var d = Math.floor(diff / 86400000);
-    var h = Math.floor((diff % 86400000) / 3600000);
-    var mi = Math.floor((diff % 3600000) / 60000);
-    var se = Math.floor((diff % 60000) / 1000);
-    cdEl.textContent = "距 " + target.getFullYear() + " 圣诞 · " +
-      d + " 天 " + pad2(h) + ":" + pad2(mi) + ":" + pad2(se);
-  }
-
   window.addEventListener("keydown", function (e) {
     if (e.code === "Space") {
       e.preventDefault();
@@ -1414,8 +1382,6 @@
 
   resize();
   buildPhotos();
-  tickCountdown();
-  setInterval(tickCountdown, 1000);
 
   var hint = document.getElementById("hint");
   setTimeout(function () {
