@@ -68,7 +68,8 @@
   }
   .hero {
     text-align: center;
-    padding-bottom: clamp(10px, 2.6vh, 40px);
+    padding-bottom: clamp(2px, 0.9vh, 14px);
+    transform: translateY(-0.6vh);
   }
   h1 {
     margin: 0;
@@ -383,9 +384,9 @@
   var LEAF_KEYS = ["leafA", "leafA", "leafB", "leafB", "leafD"];
   var LIGHT_KEYS = ["gold", "gold", "gold", "red", "ice", "white"];
 
-  /* 轮廓更接近真杉：尖部收锐，下部鼓开 */
+  /* 轮廓更接近真杉：顶部收锐，下部鼓开 */
   function surfaceRadius(t) {
-    var r = 5 + MAXR * Math.pow(t, 1.16);
+    var r = 3.5 + MAXR * Math.pow(t, 1.26);
     var tier = (t * 11) % 1;
     return r * (1 - 0.15 * tier);
   }
@@ -419,11 +420,12 @@
       });
     }
 
-    /* 树尖单独加密（已降一档），保留能看出来的锥 */
-    for (var q2 = 0; q2 < 400; q2++) {
-      var tp = Math.pow(Math.random(), 1.7) * 0.24;
+    /* 树尖：数量再降一档，并向轴心收拢，让尖顶成锥形而不是平头 */
+    for (var q2 = 0; q2 < 260; q2++) {
+      var tp = Math.pow(Math.random(), 2.0) * 0.22;
       var ap = Math.random() * TAU;
-      var rp = surfaceRadius(tp) * rand(0.35, 0.98);
+      var taper = 0.3 + 0.7 * (tp / 0.22);
+      var rp = surfaceRadius(tp) * taper * rand(0.3, 0.96);
       tipPoints.push({
         x: Math.cos(ap) * rp,
         y: APEX + tp * (BASE - APEX),
@@ -432,9 +434,9 @@
         sy: (Math.random() - 0.5) * 700,
         sz: (Math.random() - 0.5) * 900,
         t: tp,
-        size: rand(1.0, 1.8),
-        key: Math.random() < 0.72 ? "tipW" : "leafD",
-        alpha: rand(0.38, 0.82),
+        size: rand(0.9, 1.5),
+        key: Math.random() < 0.7 ? "tipW" : "leafD",
+        alpha: rand(0.34, 0.74),
         ph: Math.random() * TAU,
         tw: rand(0.8, 2.2)
       });
@@ -1050,8 +1052,7 @@
     cx = W / 2;
     cyBase = H * 0.415;
     cy = cyBase;
-    /* 放大一些，同时给星芒和底部标题都留出空间 */
-    Sbase = Math.min((H * 0.572) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
+    Sbase = Math.min((H * 0.598) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
     S = Sbase;
 
     buildBackground();
@@ -1266,7 +1267,7 @@
     var PR2 = PR * PR;
 
     drawCloud(treePoints, now, c, s, grow, PR, PR2, 1);
-    drawCloud(tipPoints, now, c, s, grow, PR, PR2, 1.12);
+    drawCloud(tipPoints, now, c, s, grow, PR, PR2, 1.0);
 
     for (var k = 0; k < garland.length; k++) {
       var gg = garland[k];
