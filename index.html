@@ -550,36 +550,127 @@
     poolGrad = { grad: g, y: by, rad: rad };
   }
 
-  var PHOTOS = [];
+  /* ===== 环绕照片（手势缩放时跟着一起放大缩小） ===== */
+  var PHOTOS = [
+    "https://aka.doubaocdn.com/s/nQ1EzYnUKB",
+    "https://aka.doubaocdn.com/s/JSnlJf007A",
+    "https://aka.doubaocdn.com/s/8YRtJcVWbn",
+    "https://aka.doubaocdn.com/s/LNy6c2KC1b",
+    "https://aka.doubaocdn.com/s/mUhvfpVZDq",
+    "https://aka.doubaocdn.com/s/imFAEUDrUG"
+  ];
   var photoCards = [];
+  var PHOTO_H = [0.30, 0.66, 0.45, 0.74, 0.35, 0.58];
 
   function buildPhotos() {
     photoCards = [];
-    for (var i = 0; i < PHOTOS.length; i++) {
-      var item = PHOTOS[i];
+    var n = PHOTOS.length;
+    for (var i = 0; i < n; i++) {
+      var a0 = (i / n) * TAU + 0.32;
+      var R = MAXR * 1.98;
       var card = {
-        x: 0, z: 0,
-        y: APEX + 104 + ((i % 3) / 2) * (BASE - APEX - 190),
-        dist: MAXR * 1.3 + (i % 2) * 24,
-        ph: i * 1.7,
-        img: null,
-        ready: false,
-        caption: item.caption || ""
+        x: Math.cos(a0) * R,
+        z: Math.sin(a0) * R,
+        y: APEX + PHOTO_H[i % PHOTO_H.length] * (BASE - APEX),
+        ph: i * 1.13,
+        img: new Image(),
+        ready: false
       };
-      var a0 = (i / Math.max(PHOTOS.length, 1)) * TAU + 0.4;
-      card.x = Math.cos(a0) * card.dist;
-      card.z = Math.sin(a0) * card.dist;
-      card.img = new Image();
       (function (cc) {
         cc.img.onload = function () { cc.ready = true; };
       })(card);
-      card.img.src = item.src;
+      card.img.src = PHOTOS[i];
       photoCards.push(card);
     }
   }
 
-  function drawPhotos() {
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y);
+    g.arcTo(x + w, y, x + w, y + r, r);
+    g.lineTo(x + w, y + h - r);
+    g.arcTo(x + w, y + h, x + w - r, y + h, r);
+    g.lineTo(x + r, y + h);
+    g.arcTo(x, y + h, x, y + h - r, r);
+    g.lineTo(x, y + r);
+    g.arcTo(x, y, x + r, y, r);
+    g.closePath();
+  }
+
+  function drawPhotos(now, c, s, near, grow) {
     if (!photoCards.length) { return; }
+    var spread = 1 + burst * 0.46;
+
+    for (var i = 0; i < photoCards.length; i++) {
+      var card = photoCards[i];
+      if (!card.ready) { continue; }
+
+      var bx = card.x * spread;
+      var bz = card.z * spread;
+      var by = card.y - burst * 46 + Math.sin(now * 0.7 + card.ph) * 6;
+
+      var rx = bx * c + bz * s;
+      var rz = -bx * s + bz * c;
+      if (near ? (rz <= 0) : (rz > 0)) { continue; }
+      if (rz < -FOCAL * 0.9) { continue; }
+
+      var persp = FOCAL / (FOCAL + rz);
+      if (persp > 1.62) { persp = 1.62; }
+
+      var px = cx + rx * persp * S;
+      var py = cy + by * persp * S;
+      var w = 92 * persp * S;
+      var h = w * 1.32;
+      if (w < 8) { continue; }
+
+      var depth = clamp((persp - 0.7) / 0.65, 0, 1);
+      var alpha = (near ? 0.94 : 0.6) * (0.55 + 0.45 * depth) * grow;
+
+      var x0 = px - w / 2, y0 = py - h / 2, r = Math.max(3, w * 0.055);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.shadowColor = "rgba(0,0,0,0.55)";
+      ctx.shadowBlur = w * 0.22;
+      ctx.shadowOffsetY = w * 0.05;
+      roundRect(ctx, x0, y0, w, h, r);
+      ctx.fillStyle = "rgba(16,18,24,0.9)";
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      roundRect(ctx, x0, y0, w, h, r);
+      ctx.clip();
+
+      var img = card.img;
+      var iw = img.naturalWidth || img.width;
+      var ih = img.naturalHeight || img.height;
+      if (iw && ih) {
+        var sc = Math.max(w / iw, h / ih);
+        var dw = iw * sc, dh = ih * sc;
+        ctx.drawImage(img, x0 + (w - dw) / 2, y0 + (h - dh) / 2, dw, dh);
+      }
+
+      var vg = ctx.createLinearGradient(x0, y0, x0, y0 + h);
+      vg.addColorStop(0, "rgba(255,214,150,0.10)");
+      vg.addColorStop(0.55, "rgba(0,0,0,0)");
+      vg.addColorStop(1, "rgba(4,6,10,0.42)");
+      ctx.fillStyle = vg;
+      ctx.fillRect(x0, y0, w, h);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.85;
+      roundRect(ctx, x0 + 0.5, y0 + 0.5, w - 1, h - 1, r);
+      ctx.strokeStyle = "rgba(255,214,150,0.55)";
+      ctx.lineWidth = Math.max(1, w * 0.012);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.globalAlpha = 1;
   }
 
   /* ================= 背景音乐 ================= */
@@ -989,7 +1080,7 @@
       camReady = true;
       return ensureHands();
     }).then(function () {
-      toast("手势（画面上不显示）：张手 = 慢慢散发 · 握拳 = 聚回树 · 左右 = 转 · 前后推拉 = 缩放 · 拇指食指一捏 = 光爆");
+      toast("手势（画面上不显示）：张手 = 慢慢散发 · 握拳 = 聚回树 · 左右 = 转 · 前后推拉 = 缩放（连照片一起） · 拇指食指一捏 = 光爆");
       requestAnimationFrame(handLoop);
     }).catch(function (e) {
       var msg = (e && e.message) ? e.message : "未知错误";
@@ -1246,6 +1337,8 @@
       ctx.fillRect(cx - poolGrad.rad, poolGrad.y - poolGrad.rad, poolGrad.rad * 2, poolGrad.rad * 2);
     }
 
+    drawPhotos(now, c, s, false, grow);
+
     drawOrnaments(now, c, s, false);
 
     ctx.globalCompositeOperation = "lighter";
@@ -1306,7 +1399,7 @@
 
     drawStar(now, grow);
     drawOrnaments(now, c, s, true);
-    drawPhotos();
+    drawPhotos(now, c, s, true, grow);
 
     var snowSpeed = reduced ? 0.35 : 1;
     for (var n2 = 0; n2 < snow.length; n2++) {
