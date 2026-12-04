@@ -550,7 +550,7 @@
     poolGrad = { grad: g, y: by, rad: rad };
   }
 
-  /* ===== 环绕照片（手势缩放时跟着一起放大缩小） ===== */
+  /* ===== 环绕照片：张手时随粒子一起浮现，握拳时隐去 ===== */
   var PHOTOS = [
     "https://aka.doubaocdn.com/s/nQ1EzYnUKB",
     "https://aka.doubaocdn.com/s/JSnlJf007A",
@@ -600,6 +600,12 @@
 
   function drawPhotos(now, c, s, near, grow) {
     if (!photoCards.length) { return; }
+
+    /* 照片可见度完全跟着“散开度”走：握拳(0) → 隐藏，张手(1) → 全现 */
+    var photoVis = clamp((burst - 0.1) / 0.45, 0, 1);
+    photoVis = photoVis * photoVis * (3 - 2 * photoVis);
+    if (photoVis < 0.01) { return; }
+
     var spread = 1 + burst * 0.46;
 
     for (var i = 0; i < photoCards.length; i++) {
@@ -616,16 +622,16 @@
       if (rz < -FOCAL * 0.9) { continue; }
 
       var persp = FOCAL / (FOCAL + rz);
-      if (persp > 1.62) { persp = 1.62; }
+      if (persp > 1.5) { persp = 1.5; }
 
       var px = cx + rx * persp * S;
       var py = cy + by * persp * S;
-      var w = 92 * persp * S;
+      var w = 92 * persp * S * (0.86 + 0.14 * photoVis);
       var h = w * 1.32;
       if (w < 8) { continue; }
 
       var depth = clamp((persp - 0.7) / 0.65, 0, 1);
-      var alpha = (near ? 0.94 : 0.6) * (0.55 + 0.45 * depth) * grow;
+      var alpha = (near ? 0.94 : 0.6) * (0.55 + 0.45 * depth) * grow * photoVis;
 
       var x0 = px - w / 2, y0 = py - h / 2, r = Math.max(3, w * 0.055);
 
@@ -1080,7 +1086,7 @@
       camReady = true;
       return ensureHands();
     }).then(function () {
-      toast("手势（画面上不显示）：张手 = 慢慢散发 · 握拳 = 聚回树 · 左右 = 转 · 前后推拉 = 缩放（连照片一起） · 拇指食指一捏 = 光爆");
+      toast("手势（画面上不显示）：张手 = 粒子与照片一起散开 · 握拳 = 聚回成树 · 左右 = 转 · 前后推拉 = 缩放 · 拇指食指一捏 = 光爆");
       requestAnimationFrame(handLoop);
     }).catch(function (e) {
       var msg = (e && e.message) ? e.message : "未知错误";
