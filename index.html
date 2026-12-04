@@ -66,13 +66,17 @@
     letter-spacing: .18em;
     font-variant-numeric: tabular-nums;
   }
-  .hero { text-align: center; padding-bottom: clamp(4px, 2vh, 26px); }
+  .hero {
+    text-align: center;
+    padding-bottom: clamp(12px, 5vh, 64px);
+    transform: translateY(-3.4vh);
+  }
   h1 {
     margin: 0;
     font-family: "Cormorant Garamond", "Songti SC", Georgia, serif;
     font-style: italic;
     font-weight: 400;
-    font-size: clamp(38px, 7.6vw, 108px);
+    font-size: clamp(38px, 8vw, 112px);
     line-height: 1.02;
     letter-spacing: .012em;
     background: linear-gradient(178deg, #fffaf0 4%, #ffe2b4 42%, #e6b473 96%);
@@ -1045,10 +1049,10 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     cx = W / 2;
-    cyBase = H * 0.42;
+    cyBase = H * 0.425;
     cy = cyBase;
-    /* 上方留出星芒空间，下方不压到标题 */
-    Sbase = Math.min((H * 0.585) / (BASE - APEX), (W * 0.78) / (MAXR * 2.1));
+    /* 上方留出星芒空间，下方贴近标题 */
+    Sbase = Math.min((H * 0.635) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
     S = Sbase;
 
     buildBackground();
