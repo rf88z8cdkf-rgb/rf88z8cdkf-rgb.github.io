@@ -44,7 +44,6 @@
     pointer-events: none;
   }
 
-  /* ---------- 顶部标识 ---------- */
   .topbar {
     display: flex;
     align-items: center;
@@ -73,7 +72,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* ---------- 文字区 ---------- */
   .hero {
     text-align: center;
     padding-bottom: clamp(4px, 2vh, 26px);
@@ -145,7 +143,6 @@
     .topbar .dot { animation: none; }
   }
 
-  /* ---------- 背景音乐开关 ---------- */
   .music {
     pointer-events: auto;
     margin-left: 10px;
@@ -202,7 +199,6 @@
     .music.on .label { display: inline; }
   }
 
-  /* ---------- 手势开关 / 摄像头 ---------- */
   .gest {
     pointer-events: auto;
     margin-left: 8px;
@@ -244,7 +240,6 @@
     animation: none;
   }
 
-  /* 摄像头画面不上屏：挪到视口外，仍然解码供识别使用 */
   .cam {
     position: fixed;
     left: -440px;
@@ -328,7 +323,6 @@
   var TAU = Math.PI * 2;
   var FOCAL = 1150;
 
-  /* 树的几何尺度（世界坐标，y 轴向下） */
   var APEX = -248;
   var BASE = 214;
   var MAXR = 198;
@@ -345,7 +339,6 @@
   function rand(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
-  /* ---------------- 光点精灵 ---------------- */
   var SPR = {};
   function makeSprite(name, core, tint) {
     var size = 96;
@@ -373,9 +366,7 @@
   makeSprite("glowGold", "rgba(255,226,168,0.9)", "rgba(255,150,42,0.42)");
   makeSprite("glowRed",  "rgba(255,196,186,0.9)", "rgba(226,42,58,0.42)");
 
-  /* ---------------- 立体球形吊饰 ----------------
-     预渲染一张高光+环境光+边缘反光的球体贴图，运行时只做缩放
-     比逐帧画渐变快很多，才能在几千粒子的场景里撑住 60fps */
+  /* 立体球：预渲染一张高光 + 环境反光 + 边缘亮线的球体贴图 */
   function makeBall(name, c0, c1, c2, c3, rim) {
     var SZ = 176;
     var c = document.createElement("canvas");
@@ -384,7 +375,6 @@
     var R = SZ * 0.44;
     var mx = SZ / 2, my = SZ / 2;
 
-    /* 球体主体：光源在左上，暗部沉向右下 */
     var grd = g.createRadialGradient(mx - R * 0.34, my - R * 0.38, R * 0.04, mx, my, R * 1.04);
     grd.addColorStop(0, c0);
     grd.addColorStop(0.3, c1);
@@ -397,7 +387,6 @@
 
     g.globalCompositeOperation = "lighter";
 
-    /* 镜面高光 */
     var spec = g.createRadialGradient(mx - R * 0.36, my - R * 0.4, 0, mx - R * 0.36, my - R * 0.4, R * 0.42);
     spec.addColorStop(0, "rgba(255,255,255,0.98)");
     spec.addColorStop(0.45, "rgba(255,255,255,0.28)");
@@ -407,7 +396,6 @@
     g.fillStyle = spec;
     g.fill();
 
-    /* 底部环境反光，球的立体感主要靠这一笔 */
     var bounce = g.createRadialGradient(mx + R * 0.16, my + R * 0.5, 0, mx + R * 0.16, my + R * 0.5, R * 0.55);
     bounce.addColorStop(0, rim);
     bounce.addColorStop(1, "rgba(0,0,0,0)");
@@ -418,7 +406,6 @@
 
     g.globalCompositeOperation = "source-over";
 
-    /* 边缘一圈亮线，描出球的轮廓 */
     g.beginPath();
     g.arc(mx, my, R * 0.955, 0, TAU);
     g.strokeStyle = rim;
@@ -437,7 +424,6 @@
   var LEAF_KEYS = ["leafA", "leafA", "leafB", "leafB", "leafC", "leafD"];
   var LIGHT_KEYS = ["gold", "gold", "gold", "red", "ice", "white"];
 
-  /* ---------------- 构建圣诞树 ---------------- */
   function surfaceRadius(t) {
     var r = 6 + MAXR * Math.pow(t, 0.92);
     var tier = (t * 11) % 1;
@@ -472,7 +458,6 @@
       });
     }
 
-    /* 彩灯 */
     for (var j = 0; j < 118; j++) {
       var tl = Math.pow(Math.random(), 0.72);
       var ang = Math.random() * TAU;
@@ -492,7 +477,6 @@
       });
     }
 
-    /* 螺旋灯带 */
     for (var k = 0; k < 250; k++) {
       var tg = k / 249;
       var ag = tg * TAU * 6.2;
@@ -510,8 +494,8 @@
       });
     }
 
-    /* 金色 / 红色立体球：上少下多，靠外沿悬挂，遮不住灯 */
-    var total = 42;
+    /* 金色 / 红色立体球：上少下多，靠外沿悬挂 */
+    var total = 44;
     for (var o = 0; o < total; o++) {
       var to = 0.1 + Math.pow(Math.random(), 0.78) * 0.87;
       var ao = Math.random() * TAU;
@@ -522,9 +506,9 @@
         x: Math.cos(ao) * ro,
         y: APEX + to * (BASE - APEX),
         z: Math.sin(ao) * ro,
-        sx: (Math.random() - 0.5) * 1120,
-        sy: (Math.random() - 0.5) * 860,
-        sz: (Math.random() - 0.5) * 1120,
+        sx: (Math.random() - 0.5) * 780,
+        sy: (Math.random() - 0.5) * 620,
+        sz: (Math.random() - 0.5) * 780,
         t: to,
         r: rand(6.2, 9.4) * (0.74 + 0.42 * to),
         key: ballKey,
@@ -534,7 +518,6 @@
     }
   }
 
-  /* ---------------- 星空背景（静态预渲染） ---------------- */
   function buildBackground() {
     bgCanvas.width = Math.floor(W * DPR);
     bgCanvas.height = Math.floor(H * DPR);
@@ -592,13 +575,8 @@
     poolGrad = { grad: g, y: by, rad: rad };
   }
 
-  /* ================= 照片：环绕圣诞树的相框 =================
-     换成自己的照片：把图片地址填进 PHOTOS 即可，数量不限
-       PHOTOS = [{ src: "photos/us-1.jpg", caption: "2024 冬天" }];
-     留空数组则不显示任何相框。 */
-  var PHOTOS = [
-    /* 目前为空：不显示任何相框 */
-  ];
+  /* 照片：环绕圣诞树的相框，留空则不显示 */
+  var PHOTOS = [];
   var photoCards = [];
 
   function buildPhotos() {
@@ -710,9 +688,7 @@
     ctx.globalAlpha = 1;
   }
 
-  /* ================= 背景音乐 =================
-     主音轨：外部 mp3（下方 <audio id="bgm">），点「音乐」开始，循环淡入
-     备用：若音频加载失败，自动回到内置合成曲（Carol of the Bells） */
+  /* ================= 背景音乐 ================= */
   var bgmEl = document.getElementById("bgm");
   var musicMode = "audio";
   var musicBtn = document.getElementById("music");
@@ -739,7 +715,6 @@
     });
   }
 
-  /* ---------- 备用：内置合成曲 ---------- */
   var NOTE = {
     "G1": 49.00, "Bb1": 58.27, "C2": 65.41, "D2": 73.42, "Eb2": 77.78,
     "F2": 87.31, "G2": 98.00, "A2": 110.00, "Bb2": 116.54, "C3": 130.81,
@@ -1001,7 +976,7 @@
     });
   }
 
-  /* ================= 手势控制：摄像头 + MediaPipe Hands ================= */
+  /* ================= 手势控制 ================= */
   var gestBtn = document.getElementById("gest");
   var camBox = document.getElementById("cam");
   var camVid = document.getElementById("camv");
@@ -1161,7 +1136,6 @@
     initSnow();
   }
 
-  /* ---------------- 雪 ---------------- */
   function initSnow() {
     snow = [];
     var n = Math.round(clamp((W * H) / 13000, 40, 160));
@@ -1238,7 +1212,7 @@
     }
   }
 
-  /* 立体球：分远、近两趟画，远的先被粒子渣一层，近的压在最上 */
+  /* 立体球：远、近两趟分开画，远侧先被粒子蒙一层，近侧压在最上 */
   function drawOrnaments(now, c, s, near) {
     var i, o, bx, by, bz, rx, rz, persp, px, py, size, gs;
 
@@ -1252,40 +1226,31 @@
       rx = bx * c + bz * s;
       rz = -bx * s + bz * c;
       if (near ? (rz > 0) : (rz <= 0)) { continue; }
+      if (rz < -FOCAL * 0.6) { continue; }
 
+      /* 透视封顶：否则球飞到镜头前会胀成一堵墙 */
       persp = FOCAL / (FOCAL + rz);
+      if (persp > 1.7) { persp = 1.7; }
+
       px = cx + rx * persp * S;
       py = cy + by * persp * S;
       size = o.r * S * persp * 3.0;
 
       if (size < 1) { continue; }
 
-      /* 光晕 */
       ctx.globalCompositeOperation = "lighter";
       gs = size * 2.7;
       ctx.globalAlpha = (near ? 0.4 : 0.15) * (0.82 + 0.18 * Math.sin(now * 1.9 + o.ph));
       ctx.drawImage(SPR[o.glow], px - gs / 2, py - gs / 2, gs, gs);
 
-      /* 球体 */
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = near ? 1 : 0.62;
       ctx.drawImage(SPR[o.key], px - size / 2, py - size / 2, size, size);
 
-      /* 顶部小金帽 */
       if (size > 6) {
         ctx.globalAlpha = near ? 0.9 : 0.55;
         ctx.fillStyle = "rgba(255,214,146,0.95)";
         ctx.fillRect(px - size * 0.075, py - size * 0.55, size * 0.15, size * 0.11);
-      }
-
-      /* 近侧球在手指靠近时也弹开一点 */
-      if (near && size > 8 && handSeen > 0.5) {
-        ctx.globalAlpha = 0.5;
-        ctx.strokeStyle = "rgba(255,226,176,0.7)";
-        ctx.lineWidth = Math.max(0.6, size * 0.03);
-        ctx.beginPath();
-        ctx.arc(px, py, size * 0.52, 0, TAU);
-        ctx.stroke();
       }
     }
 
@@ -1302,7 +1267,7 @@
     var prog = clamp((now - startTime) / 2.6, 0, 1);
     var grow = 1 - Math.pow(1 - prog, 3);
 
-    /* 弹性收放：带过冲，手感更活 */
+    /* 弹性收放：带过冲 */
     burstV += (burstTarget - burst) * 82 * dt;
     burstV *= Math.exp(-7.0 * dt);
     burst += burstV * dt;
@@ -1314,7 +1279,6 @@
       fling *= Math.exp(-2.4 * dt);
     }
 
-    /* 散开时整棵树顺着拧一下，粒子才有被扒开的感觉 */
     var ang = rot + Math.sin(now * 0.4) * 0.028 + burst * 0.5;
     var c = Math.cos(ang), s = Math.sin(ang);
 
@@ -1329,7 +1293,6 @@
       ctx.fillRect(cx - poolGrad.rad, poolGrad.y - poolGrad.rad, poolGrad.rad * 2, poolGrad.rad * 2);
     }
 
-    /* 远侧球先画，前半段被粒子遮出层次 */
     drawOrnaments(now, c, s, false);
 
     ctx.globalCompositeOperation = "lighter";
@@ -1348,6 +1311,7 @@
       var rx = bx * c + bz * s;
       var rz = -bx * s + bz * c;
       var persp = FOCAL / (FOCAL + rz);
+      if (persp > 2.2) { persp = 2.2; }
 
       var sx = cx + rx * persp * S;
       var sy = cy + by * persp * S;
@@ -1357,7 +1321,6 @@
       var tw = 0.78 + 0.22 * Math.sin(now * p.tw + p.ph);
       var alpha = p.alpha * (0.3 + 0.7 * depth) * tw;
 
-      /* 鼠标 / 手指拨一下，粒子当场让开 */
       if (pointerOn) {
         var dxs = sx - pointerX, dys = sy - pointerY;
         var d2 = dxs * dxs + dys * dys;
@@ -1388,6 +1351,7 @@
       var grx = gbx * c + gbz * s;
       var grz = -gbx * s + gbz * c;
       var gpersp = FOCAL / (FOCAL + grz);
+      if (gpersp > 2.2) { gpersp = 2.2; }
 
       var gx = cx + grx * gpersp * S;
       var gy = cy + gby * gpersp * S;
@@ -1412,6 +1376,7 @@
       var lrx = lbx * c + lbz * s;
       var lrz = -lbx * s + lbz * c;
       var lpersp = FOCAL / (FOCAL + lrz);
+      if (lpersp > 2.2) { lpersp = 2.2; }
 
       var lx = cx + lrx * lpersp * S;
       var ly = cy + lby * lpersp * S;
@@ -1427,7 +1392,6 @@
 
     drawStar(now, grow);
 
-    /* 近侧球压在最上层，树才有厚度而不是一张片 */
     drawOrnaments(now, c, s, true);
 
     drawPhotos(now, c, s);
@@ -1452,7 +1416,6 @@
     requestAnimationFrame(frame);
   }
 
-  /* ---------------- 交互 ---------------- */
   canvas.addEventListener("pointerdown", function (e) {
     dragging = true;
     lastX = e.clientX;
@@ -1480,12 +1443,11 @@
   }
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
-  canvas.addEventListener("pointerleave", function (e) {
+  canvas.addEventListener("pointerleave", function () {
     dragging = false;
     pointerOn = false;
   });
 
-  /* ---------------- 倒计时 ---------------- */
   var cdEl = document.getElementById("countdown");
   function pad2(n) { return n < 10 ? "0" + n : "" + n; }
 
@@ -1509,7 +1471,6 @@
       d + " 天 " + pad2(h) + ":" + pad2(mi) + ":" + pad2(se);
   }
 
-  /* ---------------- 启动 ---------------- */
   window.addEventListener("keydown", function (e) {
     if (e.code === "Space") {
       e.preventDefault();
