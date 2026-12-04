@@ -662,18 +662,19 @@
     /* Gaily they ring / while people sing（8 小节） */
     { ch: "Eb", m: [["G4", 1], ["G4", 0.5], ["G4", 0.5], ["F4", 1]] },
     { ch: "Bb", m: [["Eb4", 1], ["Eb4", 0.5], ["Eb4", 0.5], ["D4", 1]] },
-    { ch: "Gm", m: [["D5", 1], ["D5", 0.5], ["D5", 0.5], ["C5", 1]] },
-    { ch: "Cm", m: [["Bb4", 1], ["C5", 1], ["Bb4", 1]] },
-    { ch: "Gm", m: [["C5", 1], ["C5", 0.5], ["C5", 0.5], ["D5", 1]] },
-    { ch: "D",  m: [["C5", 1], ["Bb4", 1], ["G4", 1]] },
-    { ch: "Eb", m: [["G4", 1], ["G4", 0.5], ["G4", 0.5], ["G4", 1]] },
-    { ch: "D",  m: [["D5", 1], ["C5", 1], ["Bb4", 1]] },
+    /* 从这里进高潮：全声部加码 */
+    { ch: "Gm", big: 1, m: [["D5", 1], ["D5", 0.5], ["D5", 0.5], ["C5", 1]] },
+    { ch: "Cm", big: 1, m: [["Bb4", 1], ["C5", 1], ["Bb4", 1]] },
+    { ch: "Gm", big: 1, m: [["C5", 1], ["C5", 0.5], ["C5", 0.5], ["D5", 1]] },
+    { ch: "D",  big: 1, m: [["C5", 1], ["Bb4", 1], ["G4", 1]] },
+    { ch: "Eb", big: 1, m: [["G4", 1], ["G4", 0.5], ["G4", 0.5], ["G4", 1]] },
+    { ch: "D",  big: 1, m: [["D5", 1], ["C5", 1], ["Bb4", 1]] },
 
-    /* 上行华彩回落（4 小节） */
-    { ch: "Gm", m: [["D5", 0.5], ["E5", 0.5], ["F#5", 0.5], ["G5", 0.5], ["A5", 0.5], ["Bb5", 0.5]] },
-    { ch: "D",  m: [["C6", 0.5], ["D6", 0.5], ["C6", 1], ["Bb5", 1]] },
-    { ch: "Eb", m: [["G5", 1], ["F5", 0.5], ["Eb5", 0.5], ["D5", 1]] },
-    { ch: "D",  m: [["G4", 1], ["Bb4", 0.5], ["A4", 0.5], ["G4", 1]] }
+    /* 上行华彩回落（4 小节，最高点） */
+    { ch: "Gm", big: 1, m: [["D5", 0.5], ["E5", 0.5], ["F#5", 0.5], ["G5", 0.5], ["A5", 0.5], ["Bb5", 0.5]] },
+    { ch: "D",  big: 1, m: [["C6", 0.5], ["D6", 0.5], ["C6", 1], ["Bb5", 1]] },
+    { ch: "Eb", big: 1, m: [["G5", 1], ["F5", 0.5], ["Eb5", 0.5], ["D5", 1]] },
+    { ch: "D",  big: 1, m: [["G4", 1], ["Bb4", 0.5], ["A4", 0.5], ["G4", 1]] }
   ];
 
   /* 和声：G 小调常用和弦，四个音铺开给厚度 */
@@ -816,25 +817,42 @@
       var ch = CH[bar.ch] || CH.Gm;
       var bt = t0 + t;
       var blen = beat * 3;
+      var big = bar.big ? 1.6 : 1;
 
-      /* 低音：根音撑满一小节，第三拍补一次五度 */
-      bass(NOTE[ch.root], bt, blen * 0.92, 0.36);
-      bass(NOTE[ch.root] * 1.5, bt + beat * 1.5, beat * 1.2, 0.14);
+      /* 低音：根音撑满一小节，第三拍补一次五度；高潮再叠一层高八度 */
+      bass(NOTE[ch.root], bt, blen * 0.92, 0.36 * big);
+      bass(NOTE[ch.root] * 1.5, bt + beat * 1.5, beat * 1.2, 0.14 * big);
+      if (bar.big) {
+        bass(NOTE[ch.root] * 2, bt, blen * 0.92, 0.16);
+      }
 
-      /* 和声垫：整小节铺满，四个音叠起来 */
+      /* 和声垫：整小节铺满，四个音叠起来；高潮再补高八度一层 */
       for (var v = 0; v < ch.voicing.length; v++) {
-        pad(NOTE[ch.voicing[v]], bt, blen, 0.062);
+        pad(NOTE[ch.voicing[v]], bt, blen, 0.062 * big);
+        if (bar.big) {
+          pad(NOTE[ch.voicing[v]] * 2, bt, blen, 0.03);
+        }
+      }
+
+      /* 高潮段：每拍敲一次和弦，把气势顶上去 */
+      if (bar.big) {
+        for (var b = 0; b < 3; b++) {
+          for (var q = 0; q < ch.voicing.length; q++) {
+            bell(NOTE[ch.voicing[q]] * 2, bt + beat * b, 0.5, q === 0 ? 0.12 : 0.075);
+          }
+        }
       }
 
       /* 旋律：钟琴 + 低八度加倍，声音才不单薄 */
+      var mv = bar.big ? 0.46 : 0.4;
       var mt = 0;
       for (var m = 0; m < bar.m.length; m++) {
         var n = bar.m[m];
         var f = NOTE[n[0]];
         var len = n[1] * beat;
         if (f) {
-          bell(f, bt + mt, Math.max(0.35, Math.min(len * 1.7, 2.4)), 0.4);
-          bell(f * 0.5, bt + mt, Math.max(0.45, Math.min(len * 2.2, 2.8)), 0.19);
+          bell(f, bt + mt, Math.max(0.35, Math.min(len * 1.7, 2.4)), mv);
+          bell(f * 0.5, bt + mt, Math.max(0.45, Math.min(len * 2.2, 2.8)), bar.big ? 0.24 : 0.19);
         }
         mt += len;
       }
