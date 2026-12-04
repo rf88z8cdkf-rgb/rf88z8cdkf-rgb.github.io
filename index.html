@@ -289,7 +289,7 @@
   var burst = 0, burstTarget = 0, burstV = 0;
   var handSpin = 0, handSeen = 0, zoomSn = 1, zoomTarget = 1, pulse = 0;
   var pointerX = 0, pointerY = 0, pointerOn = false;
-  var treePoints = [], tipPoints = [], trunkPoints = [], lights = [], garland = [], ornaments = [], snow = [];
+  var treePoints = [], tipPoints = [], lights = [], garland = [], ornaments = [], snow = [];
   var poolGrad = null;
   var startTime = 0, lastFrame = 0;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -317,9 +317,6 @@
   makeSprite("leafC", "rgba(255,215,150,0.95)", "rgba(255,160,60,0.66)");
   makeSprite("leafD", "rgba(226,255,248,0.9)", "rgba(58,212,198,0.55)");
   makeSprite("tipW", "rgba(255,255,255,1)", "rgba(200,255,236,0.6)");
-  makeSprite("bark", "rgba(255,196,140,0.5)", "rgba(96,60,32,0.3)");
-  makeSprite("barkLit", "rgba(255,222,162,0.8)", "rgba(196,120,42,0.5)");
-  makeSprite("amber", "rgba(255,234,186,0.9)", "rgba(226,132,38,0.62)");
   makeSprite("gold",  "rgba(255,250,226,1)",    "rgba(255,188,88,0.86)");
   makeSprite("red",   "rgba(255,238,228,1)",    "rgba(255,92,92,0.86)");
   makeSprite("ice",   "rgba(246,253,255,1)",    "rgba(146,212,255,0.86)");
@@ -394,7 +391,6 @@
   function buildTree() {
     treePoints = [];
     tipPoints = [];
-    trunkPoints = [];
     lights = [];
     garland = [];
     ornaments = [];
@@ -439,29 +435,6 @@
         alpha: rand(0.38, 0.82),
         ph: Math.random() * TAU,
         tw: rand(0.8, 2.2)
-      });
-    }
-
-    /* 树干：暖金 + 琥珀粒子柱，与金球同一套色 */
-    for (var q3 = 0; q3 < 240; q3++) {
-      var ty = Math.random();
-      var ay = Math.random() * TAU;
-      var rrad = 14.5 * (1 - 0.18 * ty);
-      var rh = rrad * Math.pow(Math.random(), 0.5);
-      var pick = Math.random();
-      trunkPoints.push({
-        x: Math.cos(ay) * rh,
-        y: BASE - 26 + ty * TRUNK,
-        z: Math.sin(ay) * rh,
-        sx: (Math.random() - 0.5) * 560,
-        sy: (Math.random() - 0.5) * 440,
-        sz: (Math.random() - 0.5) * 560,
-        t: 1,
-        size: pick < 0.3 ? rand(1.4, 2.3) : rand(1.2, 2.0),
-        key: pick < 0.42 ? "barkLit" : (pick < 0.72 ? "amber" : (pick < 0.9 ? "bark" : "gold")),
-        alpha: pick < 0.42 ? rand(0.3, 0.6) : (pick < 0.72 ? rand(0.26, 0.54) : rand(0.16, 0.4)),
-        ph: Math.random() * TAU,
-        tw: rand(0.7, 1.9)
       });
     }
 
@@ -611,88 +584,8 @@
     }
   }
 
-  function roundRect(g, x, y, w, h, r) {
-    if (g.roundRect) { g.beginPath(); g.roundRect(x, y, w, h, r); return; }
-    g.beginPath();
-    g.moveTo(x + r, y);
-    g.arcTo(x + w, y, x + w, y + h, r);
-    g.arcTo(x + w, y + h, x, y + h, r);
-    g.arcTo(x, y + h, x, y, r);
-    g.arcTo(x, y, x + w, y, r);
-    g.closePath();
-  }
-
-  function drawPhotos(now, c, s) {
+  function drawPhotos() {
     if (!photoCards.length) { return; }
-
-    var order = [];
-    for (var oi = 0; oi < photoCards.length; oi++) {
-      var oc = photoCards[oi];
-      order.push({ card: oc, rz: -oc.x * s + oc.z * c });
-    }
-    order.sort(function (a, b) { return b.rz - a.rz; });
-
-    ctx.globalCompositeOperation = "source-over";
-
-    for (var i = 0; i < order.length; i++) {
-      var card = order[i].card;
-      var rz = order[i].rz;
-      if (!card.ready) { continue; }
-
-      var rx = card.x * c + card.z * s;
-      var persp = FOCAL / (FOCAL + rz);
-      var depth = clamp((persp - 0.83) / 0.4, 0, 1);
-
-      var w = 88 * S * persp;
-      var h = w * 1.24;
-      var px = cx + rx * persp * S;
-      var py = cy + card.y * persp * S + Math.sin(now * 0.9 + card.ph) * 5;
-      var pad = w * 0.055;
-      var tilt = Math.sin(now * 0.6 + card.ph) * 0.045 + (rz < 0 ? 0.035 : -0.035);
-
-      ctx.save();
-      ctx.globalAlpha = 0.42 + 0.58 * depth;
-      ctx.translate(px, py);
-      ctx.rotate(tilt);
-
-      ctx.shadowColor = "rgba(0, 0, 0, .55)";
-      ctx.shadowBlur = 20 * persp;
-      ctx.shadowOffsetY = 7 * persp;
-      ctx.fillStyle = "rgba(250, 245, 235, .96)";
-      roundRect(ctx, -w / 2, -h / 2, w, h, w * 0.06);
-      ctx.fill();
-
-      ctx.shadowColor = "transparent";
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
-
-      var iw = w - pad * 2;
-      var ih = h - pad * 2 - w * 0.14;
-      ctx.save();
-      roundRect(ctx, -w / 2 + pad, -h / 2 + pad, iw, ih, w * 0.03);
-      ctx.clip();
-      try {
-        var im = card.img;
-        var sc = Math.max(iw / im.width, ih / im.height);
-        var dw = im.width * sc;
-        var dh = im.height * sc;
-        ctx.drawImage(im, -w / 2 + pad + (iw - dw) / 2, -h / 2 + pad + (ih - dh) / 2, dw, dh);
-      } catch (e) {}
-      ctx.restore();
-
-      if (card.caption) {
-        ctx.fillStyle = "rgba(62, 52, 40, .78)";
-        ctx.font = "400 " + (w * 0.082).toFixed(1) + "px 'Noto Serif SC', 'Songti SC', serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(card.caption, 0, h / 2 - pad - w * 0.07);
-      }
-
-      ctx.restore();
-    }
-
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 1;
   }
 
   /* ================= 背景音乐 ================= */
@@ -1155,7 +1048,7 @@
     cx = W / 2;
     cyBase = H * 0.42;
     cy = cyBase;
-    Sbase = Math.min((H * 0.66) / (BASE + TRUNK - APEX), (W * 0.8) / (MAXR * 2.1));
+    Sbase = Math.min((H * 0.7) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
     S = Sbase;
 
     buildBackground();
@@ -1371,7 +1264,6 @@
 
     drawCloud(treePoints, now, c, s, grow, PR, PR2, 1);
     drawCloud(tipPoints, now, c, s, grow, PR, PR2, 1.12);
-    drawCloud(trunkPoints, now, c, s, grow, PR, PR2, 1.06);
 
     for (var k = 0; k < garland.length; k++) {
       var gg = garland[k];
@@ -1423,7 +1315,7 @@
 
     drawStar(now, grow);
     drawOrnaments(now, c, s, true);
-    drawPhotos(now, c, s);
+    drawPhotos();
 
     var snowSpeed = reduced ? 0.35 : 1;
     for (var n2 = 0; n2 < snow.length; n2++) {
