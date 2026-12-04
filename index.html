@@ -68,15 +68,15 @@
   }
   .hero {
     text-align: center;
-    padding-bottom: clamp(12px, 5vh, 64px);
-    transform: translateY(-3.4vh);
+    padding-bottom: clamp(10px, 3vh, 44px);
+    transform: translateY(-1.2vh);
   }
   h1 {
     margin: 0;
     font-family: "Cormorant Garamond", "Songti SC", Georgia, serif;
     font-style: italic;
     font-weight: 400;
-    font-size: clamp(38px, 8vw, 112px);
+    font-size: clamp(36px, 7.6vw, 106px);
     line-height: 1.02;
     letter-spacing: .012em;
     background: linear-gradient(178deg, #fffaf0 4%, #ffe2b4 42%, #e6b473 96%);
@@ -1051,8 +1051,8 @@
     cx = W / 2;
     cyBase = H * 0.425;
     cy = cyBase;
-    /* 上方留出星芒空间，下方贴近标题 */
-    Sbase = Math.min((H * 0.635) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
+    /* 放大一些，同时给星芒和底部标题都留出空间 */
+    Sbase = Math.min((H * 0.6) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
     S = Sbase;
 
     buildBackground();
