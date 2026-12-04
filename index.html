@@ -553,7 +553,7 @@
     poolGrad = { grad: g, y: by, rad: rad };
   }
 
-  /* ===== 环绕照片：六张等大、同一高度带，只走树的侧后方，转到正面自动淡出 ===== */
+  /* ===== 环绕照片：六张等大、同一高度带，贴在环上转，靠近镜头轴线时淡出 ===== */
   var PHOTOS = [
     "https://aka.doubaocdn.com/s/nQ1EzYnUKB",
     "https://aka.doubaocdn.com/s/JSnlJf007A",
@@ -624,10 +624,8 @@
       var rx = bx * c + bz * s;
       var rz = -bx * s + bz * c;
 
-      /* 靠近正前方与正后方轴心逐渐淡出，不压在树身上 */
-      var front = clamp((rz + 30) / 150, 0, 1);
-      var center = clamp((Math.abs(rx) / R0 - 0.34) / 0.18, 0, 1);
-      var vis = (1 - front) * center;
+      /* 只淡出贴在镜头轴线上的那几张，其余沿环全露 */
+      var vis = clamp((Math.abs(rx) / R0 - 0.12) / 0.3, 0, 1);
       if (vis < 0.02) { continue; }
 
       var persp = clamp(FOCAL / (FOCAL + rz), 0.94, 1.06);
