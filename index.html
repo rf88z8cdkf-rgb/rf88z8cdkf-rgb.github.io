@@ -314,6 +314,7 @@
   <div class="hint" id="hint">拖动可旋转整棵树 · 点「手势」用摄像头控制</div>
 
   <div class="cam" id="cam"><video id="camv" muted playsinline></video></div>
+  <audio id="bgm" src="https://aka.doubaocdn.com/s/ncCu7Tvq4G" loop preload="auto" playsinline></audio>
   <div class="toast" id="toast"></div>
 
 <script>
@@ -626,8 +627,36 @@
     ctx.globalAlpha = 1;
   }
 
-  /* ================= 背景音乐：浏览器合成音乐盒，无需音频文件 =================
-     换成本地 mp3：把下面 scheduleSong 的调度换成 <audio> 播放即可 */
+  /* ================= 背景音乐 =================
+     主音轨：外部 mp3（下方 <audio id="bgm">），点「音乐」开始，循环淡入
+t     备用：若音频加载失败，自动回到内置合成曲（Carol of the Bells） */
+  var bgmEl = document.getElementById("bgm");
+  var musicMode = "audio";      /* audio | synth */
+  var musicBtn = document.getElementById("music");
+  var musicOn = false;
+
+  function fadeAudio(el, to, ms, done) {
+    var from = el.volume;
+    var t0 = performance.now();
+    function step() {
+      var k = Math.min(1, (performance.now() - t0) / ms);
+      el.volume = clamp(from + (to - from) * k, 0, 1);
+      if (k < 1) { requestAnimationFrame(step); }
+      else if (done) { done(); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  if (bgmEl) {
+    bgmEl.addEventListener("error", function () {
+      if (musicMode !== "audio") { return; }
+      musicMode = "synth";
+      toast("外部音乐没加载出来，已切回内置曲子");
+      if (musicOn) { startSynth(); }
+    });
+  }
+
+  /* ---------- 备用：内置合成曲 ---------- */
   var NOTE = {
     "G1": 49.00, "Bb1": 58.27, "C2": 65.41, "D2": 73.42, "Eb2": 77.78,
     "F2": 87.31, "G2": 98.00, "A2": 110.00, "Bb2": 116.54, "C3": 130.81,
@@ -638,12 +667,7 @@
     "G5": 783.99, "A5": 880.00, "Bb5": 932.33, "C6": 1046.50, "D6": 1174.66
   };
 
-  /* Carol of the Bells（Mykola Leontovych, 1914，公有领域）
-     G 小调，3/4 拍，128 BPM，一小节一个动机
-     旋律取自通行版本：Bb A Bb G（Hark how the bells）→ D C D Bb（Oh how they pound）
-     → G G G F / D D D C / C C C D（Gaily they ring）→ 上行华彩收尾 */
   var SCORE = [
-    /* 主题：Hark how the bells（8 小节） */
     { ch: "Gm", m: [["Bb4", 1], ["A4", 0.5], ["Bb4", 0.5], ["G4", 1]] },
     { ch: "Gm", m: [["Bb4", 1], ["A4", 0.5], ["Bb4", 0.5], ["G4", 1]] },
     { ch: "Eb", m: [["Bb4", 1], ["A4", 0.5], ["Bb4", 0.5], ["G4", 1]] },
@@ -652,32 +676,24 @@
     { ch: "Eb", m: [["Bb4", 1], ["A4", 0.5], ["Bb4", 0.5], ["G4", 1]] },
     { ch: "Cm", m: [["Bb4", 1], ["A4", 0.5], ["Bb4", 0.5], ["G4", 1]] },
     { ch: "D",  m: [["Bb4", 1], ["A4", 0.5], ["Bb4", 0.5], ["G4", 1]] },
-
-    /* Oh how they pound（4 小节） */
     { ch: "Bb", m: [["D5", 1], ["C5", 0.5], ["D5", 0.5], ["Bb4", 1]] },
     { ch: "F",  m: [["D5", 1], ["C5", 0.5], ["D5", 0.5], ["Bb4", 1]] },
     { ch: "Gm", m: [["D5", 1], ["C5", 0.5], ["D5", 0.5], ["Bb4", 1]] },
     { ch: "D",  m: [["D5", 1], ["C5", 0.5], ["D5", 0.5], ["Bb4", 1]] },
-
-    /* Gaily they ring / while people sing（8 小节） */
     { ch: "Eb", m: [["G4", 1], ["G4", 0.5], ["G4", 0.5], ["F4", 1]] },
     { ch: "Bb", m: [["Eb4", 1], ["Eb4", 0.5], ["Eb4", 0.5], ["D4", 1]] },
-    /* 从这里进高潮：全声部加码 */
     { ch: "Gm", big: 1, m: [["D5", 1], ["D5", 0.5], ["D5", 0.5], ["C5", 1]] },
     { ch: "Cm", big: 1, m: [["Bb4", 1], ["C5", 1], ["Bb4", 1]] },
     { ch: "Gm", big: 1, m: [["C5", 1], ["C5", 0.5], ["C5", 0.5], ["D5", 1]] },
     { ch: "D",  big: 1, m: [["C5", 1], ["Bb4", 1], ["G4", 1]] },
     { ch: "Eb", big: 1, m: [["G4", 1], ["G4", 0.5], ["G4", 0.5], ["G4", 1]] },
     { ch: "D",  big: 1, m: [["D5", 1], ["C5", 1], ["Bb4", 1]] },
-
-    /* 上行华彩回落（4 小节，最高点） */
     { ch: "Gm", big: 1, m: [["D5", 0.5], ["E5", 0.5], ["F#5", 0.5], ["G5", 0.5], ["A5", 0.5], ["Bb5", 0.5]] },
     { ch: "D",  big: 1, m: [["C6", 0.5], ["D6", 0.5], ["C6", 1], ["Bb5", 1]] },
     { ch: "Eb", big: 1, m: [["G5", 1], ["F5", 0.5], ["Eb5", 0.5], ["D5", 1]] },
     { ch: "D",  big: 1, m: [["G4", 1], ["Bb4", 0.5], ["A4", 0.5], ["G4", 1]] }
   ];
 
-  /* 和声：G 小调常用和弦，四个音铺开给厚度 */
   var CH = {
     "Gm": { root: "G1",  voicing: ["G2", "Bb2", "D3", "G3"] },
     "Eb": { root: "Eb2", voicing: ["Eb2", "G2", "Bb2", "Eb3"] },
@@ -687,7 +703,7 @@
     "D":  { root: "D2",  voicing: ["D3", "F#3", "A3", "D4"] }
   };
 
-  var actx = null, master = null, revNode = null, musicOn = false, musicTimer = null;
+  var actx = null, master = null, revNode = null, musicTimer = null;
   var MUSIC_VOL = 0.26;
 
   function initAudio() {
@@ -699,7 +715,6 @@
     master.gain.value = 0;
     master.connect(actx.destination);
 
-    /* 教堂感混响：合成一段衰减噪声当脉冲响应，湿声也走 master，静音时一起走 */
     var sec = 2.8;
     var len = Math.floor(actx.sampleRate * sec);
     var ir = actx.createBuffer(2, len, actx.sampleRate);
@@ -726,7 +741,6 @@
     if (revNode) { node.connect(revNode); }
   }
 
-  /* 钟琴：基频 + 低八度 + 一点泛音 */
   function bell(freq, at, dur, vol) {
     var o1 = actx.createOscillator();
     var o2 = actx.createOscillator();
@@ -756,7 +770,6 @@
     o3.stop(at + dur + 0.05);
   }
 
-  /* 和声垫：两支微失谐锯齿 + 低通，慢慢起来，负责“厚” */
   function pad(freq, at, dur, vol) {
     var lp = actx.createBiquadFilter();
     lp.type = "lowpass";
@@ -783,7 +796,6 @@
     g.gain.exponentialRampToValueAtTime(0.0006, at + dur + 0.25);
   }
 
-  /* 低音：厚实根音，带一点八度泛音 */
   function bass(freq, at, dur, vol) {
     var o1 = actx.createOscillator();
     var o2 = actx.createOscillator();
@@ -819,22 +831,15 @@
       var blen = beat * 3;
       var big = bar.big ? 1.6 : 1;
 
-      /* 低音：根音撑满一小节，第三拍补一次五度；高潮再叠一层高八度 */
       bass(NOTE[ch.root], bt, blen * 0.92, 0.36 * big);
       bass(NOTE[ch.root] * 1.5, bt + beat * 1.5, beat * 1.2, 0.14 * big);
-      if (bar.big) {
-        bass(NOTE[ch.root] * 2, bt, blen * 0.92, 0.16);
-      }
+      if (bar.big) { bass(NOTE[ch.root] * 2, bt, blen * 0.92, 0.16); }
 
-      /* 和声垫：整小节铺满，四个音叠起来；高潮再补高八度一层 */
       for (var v = 0; v < ch.voicing.length; v++) {
         pad(NOTE[ch.voicing[v]], bt, blen, 0.062 * big);
-        if (bar.big) {
-          pad(NOTE[ch.voicing[v]] * 2, bt, blen, 0.03);
-        }
+        if (bar.big) { pad(NOTE[ch.voicing[v]] * 2, bt, blen, 0.03); }
       }
 
-      /* 高潮段：每拍敲一次和弦，把气势顶上去 */
       if (bar.big) {
         for (var b = 0; b < 3; b++) {
           for (var q = 0; q < ch.voicing.length; q++) {
@@ -843,7 +848,6 @@
         }
       }
 
-      /* 旋律：钟琴 + 低八度加倍，声音才不单薄 */
       var mv = bar.big ? 0.46 : 0.4;
       var mt = 0;
       for (var m = 0; m < bar.m.length; m++) {
@@ -863,27 +867,56 @@
     musicTimer = setTimeout(scheduleSong, t * 1000 - 350);
   }
 
-  var musicBtn = document.getElementById("music");
+  function startSynth() {
+    if (!initAudio()) { return; }
+    if (actx.state === "suspended") { actx.resume(); }
+    master.gain.cancelScheduledValues(actx.currentTime);
+    master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
+    master.gain.linearRampToValueAtTime(MUSIC_VOL, actx.currentTime + 1.2);
+    if (!musicTimer) { scheduleSong(); }
+  }
+
+  function stopSynth() {
+    if (!actx) { return; }
+    master.gain.cancelScheduledValues(actx.currentTime);
+    master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
+    master.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.5);
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+  }
+
   if (musicBtn) {
     musicBtn.addEventListener("click", function () {
-      if (!initAudio()) { musicBtn.style.display = "none"; return; }
-      if (actx.state === "suspended") { actx.resume(); }
-
       musicOn = !musicOn;
       musicBtn.classList.toggle("on", musicOn);
       musicBtn.setAttribute("aria-label", musicOn ? "暂停背景音乐" : "播放背景音乐");
 
-      if (musicOn) {
-        master.gain.cancelScheduledValues(actx.currentTime);
-        master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
-        master.gain.linearRampToValueAtTime(MUSIC_VOL, actx.currentTime + 1.2);
-        if (!musicTimer) { scheduleSong(); }
-      } else {
-        master.gain.cancelScheduledValues(actx.currentTime);
-        master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
-        master.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.5);
-        if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+      if (!musicOn) {
+        if (musicMode === "audio" && bgmEl) {
+          fadeAudio(bgmEl, 0, 600, function () { bgmEl.pause(); });
+        } else {
+          stopSynth();
+        }
+        return;
       }
+
+      if (musicMode === "audio" && bgmEl) {
+        bgmEl.volume = 0;
+        var pr = bgmEl.play();
+        if (pr && pr.then) {
+          pr.then(function () {
+            var dur = bgmEl.duration;
+            if (dur && dur > 60) { bgmEl.currentTime = Math.max(0, dur * 0.45); }
+            fadeAudio(bgmEl, 0.5, 1600);
+          }).catch(function () {
+            musicMode = "synth";
+            toast("外部音乐没加载出来，已切回内置曲子");
+            startSynth();
+          });
+        }
+        return;
+      }
+
+      startSynth();
     });
   }
 
@@ -956,13 +989,11 @@
       var tp = lms[tips[i]];
       sum += Math.hypot(tp.x - wrist.x, tp.y - wrist.y);
     }
-    var open = (sum / tips.length) / size;      /* 握拳约 1.1–1.5，张开 1.9 以上 */
+    var open = (sum / tips.length) / size;
 
-    /* 手的横向位置 → 旋转速度（画面镜像，所以用 1-x） */
     var hx = 1 - mid.x;
     handSpin += ((hx - 0.5) * 5.4 - handSpin) * 0.28;
 
-    /* 张开 → 散开；握拳 → 聚合 */
     if (open > 1.9) { burstTarget = 1; }
     else if (open < 1.5) { burstTarget = 0; }
   }
@@ -1074,7 +1105,6 @@
 
     ctx.globalCompositeOperation = "lighter";
 
-    /* 光晕 */
     var halo = ctx.createRadialGradient(px, py, 0, px, py, R * 5.2);
     var pulse = 0.5 + 0.28 * Math.sin(now * 1.6);
     halo.addColorStop(0, "rgba(255,236,190," + (0.55 * pulse).toFixed(3) + ")");
@@ -1086,7 +1116,6 @@
     ctx.fill();
 
     if (R > 0.4) {
-      /* 旋转的星芒 */
       var base = now * 0.22;
       for (var k = 0; k < 4; k++) {
         var ang = base + k * Math.PI / 2;
@@ -1109,7 +1138,6 @@
         ctx.fill();
       }
 
-      /* 五角星本体 */
       var starGrad = ctx.createRadialGradient(px, py - R * 0.2, 0, px, py, R);
       starGrad.addColorStop(0, "rgba(255,255,248,1)");
       starGrad.addColorStop(0.55, "rgba(255,222,150,0.98)");
@@ -1152,7 +1180,6 @@
     ctx.globalAlpha = 1;
     ctx.drawImage(bgCanvas, 0, 0, W, H);
 
-    /* 地面光晕 */
     if (poolGrad) {
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 1;
@@ -1162,7 +1189,6 @@
 
     ctx.globalCompositeOperation = "lighter";
 
-    /* 树叶粒子 */
     for (var i = 0; i < treePoints.length; i++) {
       var p = treePoints[i];
       if ((1 - p.t) > grow) { continue; }
@@ -1188,7 +1214,6 @@
       ctx.drawImage(sp, sx - dsz / 2, sy - dsz / 2, dsz, dsz);
     }
 
-    /* 螺旋灯带 */
     for (var k = 0; k < garland.length; k++) {
       var gg = garland[k];
       if ((1 - gg.t) > grow) { continue; }
@@ -1213,7 +1238,6 @@
       ctx.drawImage(gsp, gx - gsize / 2, gy - gsize / 2, gsize, gsize);
     }
 
-    /* 彩灯 */
     for (var m = 0; m < lights.length; m++) {
       var l = lights[m];
       if ((1 - l.t) > grow) { continue; }
@@ -1238,13 +1262,10 @@
       ctx.drawImage(lsp, lx - ls / 2, ly - ls / 2, ls, ls);
     }
 
-    /* 顶端星星 */
     drawStar(now, grow);
 
-    /* 照片相框 */
     drawPhotos(now, c, s);
 
-    /* 雪 */
     var snowSpeed = reduced ? 0.35 : 1;
     for (var n2 = 0; n2 < snow.length; n2++) {
       var f = snow[n2];
@@ -1290,7 +1311,7 @@
 
   /* ---------------- 倒计时 ---------------- */
   var cdEl = document.getElementById("countdown");
-  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
 
   function tickCountdown() {
     var now = new Date();
@@ -1300,7 +1321,8 @@
       target = new Date(year + 1, 11, 25, 0, 0, 0);
     }
     var diff = target - now;
-    if (diff <= 0) {
+    if (diff < 0) { diff = 0; }
+    if (diff === 0) {
       cdEl.textContent = "圣诞快乐 · Merry Christmas";
       return;
     }
@@ -1309,7 +1331,7 @@
     var mi = Math.floor((diff % 3600000) / 60000);
     var se = Math.floor((diff % 60000) / 1000);
     cdEl.textContent = "距 " + target.getFullYear() + " 圣诞 · " +
-      d + " 天 " + pad(h) + ":" + pad(mi) + ":" + pad(se);
+      d + " 天 " + pad2(h) + ":" + pad2(mi) + ":" + pad2(se);
   }
 
   /* ---------------- 启动 ---------------- */
