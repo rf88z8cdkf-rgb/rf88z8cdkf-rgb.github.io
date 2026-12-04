@@ -553,7 +553,7 @@
     poolGrad = { grad: g, y: by, rad: rad };
   }
 
-  /* ===== 环绕照片：张手时随粒子一起浮现，握拳时隐去 ===== */
+  /* ===== 环绕照片：六张等大、同一高度带，只走树的侧后方，转到正面自动淡出 ===== */
   var PHOTOS = [
     "https://aka.doubaocdn.com/s/nQ1EzYnUKB",
     "https://aka.doubaocdn.com/s/JSnlJf007A",
@@ -563,18 +563,20 @@
     "https://aka.doubaocdn.com/s/imFAEUDrUG"
   ];
   var photoCards = [];
-  var PHOTO_H = [0.30, 0.66, 0.45, 0.74, 0.35, 0.58];
+  var PHOTO_RING = 1.96;
+  var PHOTO_Y = 0.52;
+  var CARD_W = 84;
+  var CARD_RATIO = 1.3;
 
   function buildPhotos() {
     photoCards = [];
     var n = PHOTOS.length;
     for (var i = 0; i < n; i++) {
-      var a0 = (i / n) * TAU + 0.32;
-      var R = MAXR * 1.98;
+      var a0 = (i / n) * TAU + 0.35;
+      var R = MAXR * PHOTO_RING;
       var card = {
         x: Math.cos(a0) * R,
         z: Math.sin(a0) * R,
-        y: APEX + PHOTO_H[i % PHOTO_H.length] * (BASE - APEX),
         ph: i * 1.13,
         img: new Image(),
         ready: false
@@ -601,14 +603,15 @@
     g.closePath();
   }
 
-  function drawPhotos(now, c, s, near, grow) {
+  function drawPhotos(now, c, s, grow) {
     if (!photoCards.length) { return; }
 
     var photoVis = clamp((burst - 0.1) / 0.45, 0, 1);
     photoVis = photoVis * photoVis * (3 - 2 * photoVis);
     if (photoVis < 0.01) { return; }
 
-    var spread = 1 + burst * 0.46;
+    var spread = 1 + burst * 0.34;
+    var bandY = APEX + PHOTO_Y * (BASE - APEX);
 
     for (var i = 0; i < photoCards.length; i++) {
       var card = photoCards[i];
@@ -616,31 +619,33 @@
 
       var bx = card.x * spread;
       var bz = card.z * spread;
-      var by = card.y - burst * 46 + Math.sin(now * 0.7 + card.ph) * 6;
+      var by = bandY + Math.sin(now * 0.6 + card.ph) * 5;
 
       var rx = bx * c + bz * s;
       var rz = -bx * s + bz * c;
-      if (near ? (rz <= 0) : (rz > 0)) { continue; }
-      if (rz < -FOCAL * 0.9) { continue; }
+
+      /* 只在远侧显示：越靠近正面越淡，彻底不压树 */
+      var front = clamp((rz + 120) / 200, 0, 1);
+      var side = 1 - front;
+      if (side < 0.02) { continue; }
 
       var persp = FOCAL / (FOCAL + rz);
-      if (persp > 1.5) { persp = 1.5; }
+      persp = clamp(persp, 0.94, 1.06);
 
       var px = cx + rx * persp * S;
       var py = cy + by * persp * S;
-      var w = 92 * persp * S * (0.86 + 0.14 * photoVis);
-      var h = w * 1.32;
+
+      var w = CARD_W * S * (0.88 + 0.12 * photoVis);
+      var h = w * CARD_RATIO;
       if (w < 8) { continue; }
 
-      var depth = clamp((persp - 0.7) / 0.65, 0, 1);
-      var alpha = (near ? 0.94 : 0.6) * (0.55 + 0.45 * depth) * grow * photoVis;
-
+      var alpha = side * grow * photoVis * 0.95;
       var x0 = px - w / 2, y0 = py - h / 2, r = Math.max(3, w * 0.055);
 
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.shadowColor = "rgba(0,0,0,0.55)";
-      ctx.shadowBlur = w * 0.22;
+      ctx.shadowColor = "rgba(0,0,0,0.5)";
+      ctx.shadowBlur = w * 0.2;
       ctx.shadowOffsetY = w * 0.05;
       roundRect(ctx, x0, y0, w, h, r);
       ctx.fillStyle = "rgba(16,18,24,0.9)";
@@ -662,9 +667,9 @@
       }
 
       var vg = ctx.createLinearGradient(x0, y0, x0, y0 + h);
-      vg.addColorStop(0, "rgba(255,214,150,0.10)");
+      vg.addColorStop(0, "rgba(255,214,150,0.08)");
       vg.addColorStop(0.55, "rgba(0,0,0,0)");
-      vg.addColorStop(1, "rgba(4,6,10,0.42)");
+      vg.addColorStop(1, "rgba(4,6,10,0.45)");
       ctx.fillStyle = vg;
       ctx.fillRect(x0, y0, w, h);
       ctx.restore();
@@ -1428,7 +1433,7 @@
       ctx.fillRect(cx - poolGrad.rad, poolGrad.y - poolGrad.rad, poolGrad.rad * 2, poolGrad.rad * 2);
     }
 
-    drawPhotos(now, c, s, false, grow);
+    drawPhotos(now, c, s, grow);
 
     drawOrnaments(now, c, s, false);
 
@@ -1490,7 +1495,6 @@
 
     drawStar(now, grow);
     drawOrnaments(now, c, s, true);
-    drawPhotos(now, c, s, true, grow);
 
     var snowSpeed = reduced ? 0.35 : 1;
     for (var n2 = 0; n2 < snow.length; n2++) {
