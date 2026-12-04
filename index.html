@@ -281,7 +281,6 @@
 
   var APEX = -248;
   var BASE = 214;
-  var TRUNK = 84;
   var MAXR = 198;
 
   var W = 0, H = 0, DPR = 1, cx = 0, cy = 0, S = 1, Sbase = 1, cyBase = 0;
@@ -547,7 +546,7 @@
   }
 
   function updatePool() {
-    var by = cy + (BASE + TRUNK * 0.3) * S * 0.96;
+    var by = cy + (BASE + 26) * S * 0.96;
     var rad = MAXR * S * 1.65;
     var g = ctx.createRadialGradient(cx, by, 0, cx, by, rad);
     g.addColorStop(0, "rgba(255,196,124,0.16)");
@@ -1048,7 +1047,8 @@
     cx = W / 2;
     cyBase = H * 0.42;
     cy = cyBase;
-    Sbase = Math.min((H * 0.7) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
+    /* 上方留出星芒空间，下方不压到标题 */
+    Sbase = Math.min((H * 0.585) / (BASE - APEX), (W * 0.78) / (MAXR * 2.1));
     S = Sbase;
 
     buildBackground();
