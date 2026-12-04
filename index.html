@@ -144,6 +144,63 @@
     h1, .sub, .count { animation: none; }
     .topbar .dot { animation: none; }
   }
+
+  /* ---------- 背景音乐开关 ---------- */
+  .music {
+    pointer-events: auto;
+    margin-left: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 214, 150, .26);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .03);
+    color: rgba(255, 214, 150, .82);
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: .18em;
+    cursor: pointer;
+    transition: background .3s ease, border-color .3s ease, box-shadow .3s ease, color .3s ease;
+  }
+  .music:hover {
+    background: rgba(255, 214, 150, .1);
+    border-color: rgba(255, 214, 150, .5);
+  }
+  .music.on {
+    color: #fff3d8;
+    border-color: rgba(255, 214, 150, .72);
+    box-shadow: 0 0 18px rgba(255, 180, 90, .26);
+  }
+  .music .eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 10px;
+  }
+  .music .eq i {
+    width: 2px;
+    height: 3px;
+    border-radius: 1px;
+    background: currentColor;
+    opacity: .5;
+  }
+  .music.on .eq i {
+    opacity: 1;
+    animation: eq .9s ease-in-out infinite;
+  }
+  .music.on .eq i:nth-child(2) { animation-delay: .15s; }
+  .music.on .eq i:nth-child(3) { animation-delay: .3s; }
+
+  @keyframes eq {
+    0%, 100% { height: 3px; }
+    50%      { height: 10px; }
+  }
+
+  @media (max-width: 720px) {
+    .music .label { display: none; }
+    .music.on .label { display: inline; }
+  }
 </style>
 </head>
 <body>
@@ -154,6 +211,10 @@
       <span class="dot"></span>
       <span class="brand">christmas-tree</span>
       <span class="ver">v17.6</span>
+      <button class="music" id="music" type="button" aria-label="播放背景音乐">
+        <span class="eq"><i></i><i></i><i></i></span>
+        <span class="label">音乐</span>
+      </button>
     </header>
 
     <div class="hero">
@@ -344,6 +405,226 @@
     g.addColorStop(0.34, "rgba(120,214,186,0.07)");
     g.addColorStop(1, "rgba(0,0,0,0)");
     poolGrad = { grad: g, y: by, rad: rad };
+  }
+
+  /* ================= 照片：环绕圣诞树的相框 =================
+     换成自己的照片：把图片地址填进 PHOTOS 即可，数量不限（建议 3-6 张）
+       PHOTOS = [{ src: "photos/us-1.jpg", caption: "2024 冬天" }];
+     留空数组则不显示任何相框。 */
+  var PHOTOS = [];
+  var photoCards = [];
+
+  function buildPhotos() {
+    photoCards = [];
+    for (var i = 0; i < PHOTOS.length; i++) {
+      var item = PHOTOS[i];
+      var card = {
+        x: 0, z: 0,
+        y: APEX + 104 + ((i % 3) / 2) * (BASE - APEX - 190),
+        dist: MAXR * 1.3 + (i % 2) * 24,
+        ph: i * 1.7,
+        img: null,
+        ready: false,
+        caption: item.caption || ""
+      };
+      var a0 = (i / Math.max(PHOTOS.length, 1)) * TAU + 0.4;
+      card.x = Math.cos(a0) * card.dist;
+      card.z = Math.sin(a0) * card.dist;
+      card.img = new Image();
+      (function (cc) {
+        cc.img.onload = function () { cc.ready = true; };
+      })(card);
+      card.img.src = item.src;
+      photoCards.push(card);
+    }
+  }
+
+  function roundRect(g, x, y, w, h, r) {
+    if (g.roundRect) { g.beginPath(); g.roundRect(x, y, w, h, r); return; }
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+
+  function drawPhotos(now, c, s) {
+    if (!photoCards.length) { return; }
+
+    var order = [];
+    for (var oi = 0; oi < photoCards.length; oi++) {
+      var oc = photoCards[oi];
+      order.push({ card: oc, rz: -oc.x * s + oc.z * c });
+    }
+    order.sort(function (a, b) { return b.rz - a.rz; });
+
+    ctx.globalCompositeOperation = "source-over";
+
+    for (var i = 0; i < order.length; i++) {
+      var card = order[i].card;
+      var rz = order[i].rz;
+      if (!card.ready) { continue; }
+
+      var rx = card.x * c + card.z * s;
+      var persp = FOCAL / (FOCAL + rz);
+      var depth = clamp((persp - 0.83) / 0.4, 0, 1);
+
+      var w = 88 * S * persp;
+      var h = w * 1.24;
+      var px = cx + rx * persp * S;
+      var py = cy + card.y * persp * S + Math.sin(now * 0.9 + card.ph) * 5;
+      var pad = w * 0.055;
+      var tilt = Math.sin(now * 0.6 + card.ph) * 0.045 + (rz < 0 ? 0.035 : -0.035);
+
+      ctx.save();
+      ctx.globalAlpha = 0.42 + 0.58 * depth;
+      ctx.translate(px, py);
+      ctx.rotate(tilt);
+
+      ctx.shadowColor = "rgba(0, 0, 0, .55)";
+      ctx.shadowBlur = 20 * persp;
+      ctx.shadowOffsetY = 7 * persp;
+      ctx.fillStyle = "rgba(250, 245, 235, .96)";
+      roundRect(ctx, -w / 2, -h / 2, w, h, w * 0.06);
+      ctx.fill();
+
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      var iw = w - pad * 2;
+      var ih = h - pad * 2 - w * 0.14;
+      ctx.save();
+      roundRect(ctx, -w / 2 + pad, -h / 2 + pad, iw, ih, w * 0.03);
+      ctx.clip();
+      try { ctx.drawImage(card.img, -w / 2 + pad, -h / 2 + pad, iw, ih); } catch (e) {}
+      ctx.restore();
+
+      if (card.caption) {
+        ctx.fillStyle = "rgba(62, 52, 40, .78)";
+        ctx.font = "400 " + (w * 0.082).toFixed(1) + "px 'Noto Serif SC', 'Songti SC', serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(card.caption, 0, h / 2 - pad - w * 0.07);
+      }
+
+      ctx.restore();
+    }
+
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 1;
+  }
+
+  /* ================= 背景音乐：浏览器合成音乐盒，无需音频文件 =================
+     换成本地 mp3：把下面 SONG 的调度换成 <audio> 播放即可（见 README） */
+  var NOTE = {
+    "G4": 392.00, "A4": 440.00, "B4": 493.88,
+    "C5": 523.25, "D5": 587.33, "E5": 659.25, "F5": 698.46, "G5": 783.99,
+    "A5": 880.00, "B5": 987.77, "C6": 1046.50
+  };
+
+  /* Jingle Bells（公有领域），[音名, 拍数] */
+  var SONG = [
+    ["E5", 1], ["E5", 1], ["E5", 2],
+    ["E5", 1], ["E5", 1], ["E5", 2],
+    ["E5", 1], ["G5", 1], ["C5", 1.5], ["D5", 0.5], ["E5", 4],
+    ["F5", 1], ["F5", 1], ["F5", 1.5], ["F5", 0.5],
+    ["F5", 1], ["E5", 1], ["E5", 1], ["E5", 0.5], ["E5", 0.5],
+    ["E5", 1], ["D5", 1], ["D5", 1], ["E5", 1], ["D5", 2], ["G5", 2],
+    ["E5", 1], ["E5", 1], ["E5", 2],
+    ["E5", 1], ["E5", 1], ["E5", 2],
+    ["E5", 1], ["G5", 1], ["C5", 1.5], ["D5", 0.5], ["E5", 4],
+    ["F5", 1], ["F5", 1], ["F5", 1.5], ["F5", 0.5],
+    ["F5", 1], ["E5", 1], ["E5", 1], ["E5", 0.5], ["E5", 0.5],
+    ["G5", 1], ["G5", 1], ["F5", 1], ["D5", 1], ["C5", 4]
+  ];
+
+  var actx = null, master = null, musicOn = false, musicTimer = null;
+  var MUSIC_VOL = 0.22;
+
+  function initAudio() {
+    if (actx) { return actx; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { return null; }
+    actx = new AC();
+    master = actx.createGain();
+    master.gain.value = 0;
+    master.connect(actx.destination);
+    return actx;
+  }
+
+  function bell(freq, at, dur, vol) {
+    var o1 = actx.createOscillator();
+    var o2 = actx.createOscillator();
+    var g = actx.createGain();
+    var g2 = actx.createGain();
+
+    o1.type = "sine";
+    o1.frequency.value = freq;
+    o2.type = "triangle";
+    o2.frequency.value = freq * 2.004;
+    g2.gain.value = 0.22;
+
+    o2.connect(g2);
+    g2.connect(g);
+    o1.connect(g);
+    g.connect(master);
+
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0006, at + dur);
+
+    o1.start(at);
+    o2.start(at);
+    o1.stop(at + dur + 0.06);
+    o2.stop(at + dur + 0.06);
+  }
+
+  function scheduleSong() {
+    var beat = 60 / 100;
+    var t0 = actx.currentTime + 0.15;
+    var acc = 0;
+
+    for (var i = 0; i < SONG.length; i++) {
+      var n = SONG[i];
+      var len = n[1] * beat;
+      var f = NOTE[n[0]];
+      if (f) {
+        bell(f, t0 + acc, Math.min(len * 1.5, 1.4), 0.5);
+        if (n[1] >= 1.5) {
+          bell(f * 0.5, t0 + acc, Math.min(len, 2.2), 0.16);
+        }
+      }
+      acc += len;
+    }
+
+    musicTimer = setTimeout(scheduleSong, acc * 1000 - 400);
+  }
+
+  var musicBtn = document.getElementById("music");
+  if (musicBtn) {
+    musicBtn.addEventListener("click", function () {
+      if (!initAudio()) { musicBtn.style.display = "none"; return; }
+      if (actx.state === "suspended") { actx.resume(); }
+
+      musicOn = !musicOn;
+      musicBtn.classList.toggle("on", musicOn);
+      musicBtn.setAttribute("aria-label", musicOn ? "暂停背景音乐" : "播放背景音乐");
+
+      if (musicOn) {
+        master.gain.cancelScheduledValues(actx.currentTime);
+        master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
+        master.gain.linearRampToValueAtTime(MUSIC_VOL, actx.currentTime + 1.2);
+        if (!musicTimer) { scheduleSong(); }
+      } else {
+        master.gain.cancelScheduledValues(actx.currentTime);
+        master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), actx.currentTime);
+        master.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.5);
+        if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+      }
+    });
   }
 
   /* ---------------- 尺寸 ---------------- */
@@ -545,6 +826,9 @@
     /* 顶端星星 */
     drawStar(now, grow);
 
+    /* 照片相框 */
+    drawPhotos(now, c, s);
+
     /* 雪 */
     var snowSpeed = reduced ? 0.35 : 1;
     for (var n2 = 0; n2 < snow.length; n2++) {
@@ -621,6 +905,7 @@
   });
 
   resize();
+  buildPhotos();
   tickCountdown();
   setInterval(tickCountdown, 1000);
 
