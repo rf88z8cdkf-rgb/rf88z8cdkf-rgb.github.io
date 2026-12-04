@@ -68,8 +68,7 @@
   }
   .hero {
     text-align: center;
-    padding-bottom: clamp(10px, 3vh, 44px);
-    transform: translateY(-1.2vh);
+    padding-bottom: clamp(10px, 2.6vh, 40px);
   }
   h1 {
     margin: 0;
@@ -1049,10 +1048,10 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     cx = W / 2;
-    cyBase = H * 0.425;
+    cyBase = H * 0.415;
     cy = cyBase;
     /* 放大一些，同时给星芒和底部标题都留出空间 */
-    Sbase = Math.min((H * 0.6) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
+    Sbase = Math.min((H * 0.572) / (BASE - APEX), (W * 0.8) / (MAXR * 2.1));
     S = Sbase;
 
     buildBackground();
