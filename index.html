@@ -318,7 +318,8 @@
   makeSprite("leafD", "rgba(226,255,248,0.9)", "rgba(58,212,198,0.55)");
   makeSprite("tipW", "rgba(255,255,255,1)", "rgba(200,255,236,0.6)");
   makeSprite("bark", "rgba(255,196,140,0.5)", "rgba(96,60,32,0.3)");
-  makeSprite("barkLit", "rgba(255,224,176,0.7)", "rgba(160,104,48,0.4)");
+  makeSprite("barkLit", "rgba(255,222,162,0.8)", "rgba(196,120,42,0.5)");
+  makeSprite("amber", "rgba(255,234,186,0.9)", "rgba(226,132,38,0.62)");
   makeSprite("gold",  "rgba(255,250,226,1)",    "rgba(255,188,88,0.86)");
   makeSprite("red",   "rgba(255,238,228,1)",    "rgba(255,92,92,0.86)");
   makeSprite("ice",   "rgba(246,253,255,1)",    "rgba(146,212,255,0.86)");
@@ -420,8 +421,8 @@
       });
     }
 
-    /* 树尖单独加密，把尖顶收成一个能看出来的锥 */
-    for (var q2 = 0; q2 < 580; q2++) {
+    /* 树尖单独加密（已降一档），保留能看出来的锥 */
+    for (var q2 = 0; q2 < 400; q2++) {
       var tp = Math.pow(Math.random(), 1.7) * 0.24;
       var ap = Math.random() * TAU;
       var rp = surfaceRadius(tp) * rand(0.35, 0.98);
@@ -435,18 +436,19 @@
         t: tp,
         size: rand(1.0, 1.8),
         key: Math.random() < 0.72 ? "tipW" : "leafD",
-        alpha: rand(0.42, 0.86),
+        alpha: rand(0.38, 0.82),
         ph: Math.random() * TAU,
         tw: rand(0.8, 2.2)
       });
     }
 
-    /* 树干：只露一小段粒子柱 */
-    for (var q3 = 0; q3 < 210; q3++) {
+    /* 树干：暖金 + 琥珀粒子柱，与金球同一套色 */
+    for (var q3 = 0; q3 < 240; q3++) {
       var ty = Math.random();
       var ay = Math.random() * TAU;
-      var rrad = 13.5 * (1 - 0.2 * ty);
+      var rrad = 14.5 * (1 - 0.18 * ty);
       var rh = rrad * Math.pow(Math.random(), 0.5);
+      var pick = Math.random();
       trunkPoints.push({
         x: Math.cos(ay) * rh,
         y: BASE - 26 + ty * TRUNK,
@@ -455,11 +457,11 @@
         sy: (Math.random() - 0.5) * 440,
         sz: (Math.random() - 0.5) * 560,
         t: 1,
-        size: rand(1.0, 1.8),
-        key: Math.random() < 0.78 ? "bark" : "barkLit",
-        alpha: rand(0.14, 0.44),
+        size: pick < 0.3 ? rand(1.4, 2.3) : rand(1.2, 2.0),
+        key: pick < 0.42 ? "barkLit" : (pick < 0.72 ? "amber" : (pick < 0.9 ? "bark" : "gold")),
+        alpha: pick < 0.42 ? rand(0.3, 0.6) : (pick < 0.72 ? rand(0.26, 0.54) : rand(0.16, 0.4)),
         ph: Math.random() * TAU,
-        tw: rand(0.5, 1.4)
+        tw: rand(0.7, 1.9)
       });
     }
 
@@ -575,7 +577,7 @@
     var by = cy + (BASE + TRUNK * 0.3) * S * 0.96;
     var rad = MAXR * S * 1.65;
     var g = ctx.createRadialGradient(cx, by, 0, cx, by, rad);
-    g.addColorStop(0, "rgba(255,196,124,0.15)");
+    g.addColorStop(0, "rgba(255,196,124,0.16)");
     g.addColorStop(0.34, "rgba(120,214,186,0.07)");
     g.addColorStop(1, "rgba(0,0,0,0)");
     poolGrad = { grad: g, y: by, rad: rad };
@@ -1369,7 +1371,7 @@
 
     drawCloud(treePoints, now, c, s, grow, PR, PR2, 1);
     drawCloud(tipPoints, now, c, s, grow, PR, PR2, 1.12);
-    drawCloud(trunkPoints, now, c, s, grow, PR, PR2, 1);
+    drawCloud(trunkPoints, now, c, s, grow, PR, PR2, 1.06);
 
     for (var k = 0; k < garland.length; k++) {
       var gg = garland[k];
