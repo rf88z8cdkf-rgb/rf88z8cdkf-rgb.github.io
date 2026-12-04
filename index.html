@@ -195,11 +195,11 @@
   }
   .cam {
     position: fixed;
-    left: -440px;
+    left: 0;
     top: 0;
-    width: 168px;
-    height: 126px;
-    opacity: .01;
+    width: 320px;
+    height: 240px;
+    opacity: 0;
     pointer-events: none;
     border: 0;
     overflow: hidden;
@@ -214,11 +214,11 @@
   .toast {
     position: fixed;
     left: 50%;
-    bottom: clamp(86px, 12vh, 120px);
-    transform: translate(-50%, 12px);
+    top: clamp(64px, 9vh, 96px);
+    transform: translate(-50%, -10px);
     padding: 9px 16px;
     border-radius: 999px;
-    background: rgba(12, 16, 24, .86);
+    background: rgba(12, 16, 24, .88);
     border: 1px solid rgba(255, 214, 150, .28);
     color: rgba(255, 240, 214, .92);
     font-size: 12px;
@@ -226,7 +226,7 @@
     opacity: 0;
     transition: opacity .35s ease, transform .35s ease;
     pointer-events: none;
-    z-index: 8;
+    z-index: 20;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
