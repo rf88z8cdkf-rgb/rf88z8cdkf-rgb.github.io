@@ -68,8 +68,7 @@
   }
   .hero {
     text-align: center;
-    padding-bottom: clamp(2px, 0.9vh, 14px);
-    transform: translateY(-0.6vh);
+    padding-bottom: clamp(8px, 6.6vh, 96px);
   }
   h1 {
     margin: 0;
@@ -954,15 +953,12 @@
     gOpen += (openRaw - gOpen) * 0.3;
     gSize += (palm - gSize) * 0.22;
 
-    /* 散开程度连续映射：手慢慢张，粒子慢慢开 */
     var want = clamp((gOpen - 1.42) / 0.62, 0, 1);
     want = want * want * (3 - 2 * want);
     burstTarget += clamp(want - burstTarget, -0.05, 0.05);
 
-    /* 手推近 / 拉远 → 整体缩放 */
     zoomTarget = clamp(0.88 + (gSize - 0.17) * 1.5, 0.84, 1.16);
 
-    /* 拇指食指一捏 → 一次光爆 */
     var pinch = Math.hypot(lms[4].x - lms[8].x, lms[4].y - lms[8].y) / palm;
     if (pinch < 0.4 && pinchReady) {
       pinchReady = false;
