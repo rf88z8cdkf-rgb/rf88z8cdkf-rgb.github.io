@@ -408,10 +408,17 @@
   }
 
   /* ================= 照片：环绕圣诞树的相框 =================
-     换成自己的照片：把图片地址填进 PHOTOS 即可，数量不限（建议 3-6 张）
+     换成自己的照片：把图片地址填进 PHOTOS 即可，数量不限
        PHOTOS = [{ src: "photos/us-1.jpg", caption: "2024 冬天" }];
      留空数组则不显示任何相框。 */
-  var PHOTOS = [];
+  var PHOTOS = [
+    { src: "https://aka.doubaocdn.com/s/nQ1EzYnUKB", caption: "海边的黄昏" },
+    { src: "https://aka.doubaocdn.com/s/JSnlJf007A", caption: "城市广场" },
+    { src: "https://aka.doubaocdn.com/s/8YRtJcVWbn", caption: "楼顶看城" },
+    { src: "https://aka.doubaocdn.com/s/LNy6c2KC1b", caption: "山脊晚霞" },
+    { src: "https://aka.doubaocdn.com/s/mUhvfpVZDq", caption: "落日与湖" },
+    { src: "https://aka.doubaocdn.com/s/imFAEUDrUG", caption: "漫山的夏天" }
+  ];
   var photoCards = [];
 
   function buildPhotos() {
@@ -499,7 +506,13 @@
       ctx.save();
       roundRect(ctx, -w / 2 + pad, -h / 2 + pad, iw, ih, w * 0.03);
       ctx.clip();
-      try { ctx.drawImage(card.img, -w / 2 + pad, -h / 2 + pad, iw, ih); } catch (e) {}
+      try {
+        var im = card.img;
+        var sc = Math.max(iw / im.width, ih / im.height);
+        var dw = im.width * sc;
+        var dh = im.height * sc;
+        ctx.drawImage(im, -w / 2 + pad + (iw - dw) / 2, -h / 2 + pad + (ih - dh) / 2, dw, dh);
+      } catch (e) {}
       ctx.restore();
 
       if (card.caption) {
@@ -518,7 +531,7 @@
   }
 
   /* ================= 背景音乐：浏览器合成音乐盒，无需音频文件 =================
-     换成本地 mp3：把下面 SONG 的调度换成 <audio> 播放即可（见 README） */
+     换成本地 mp3：把下面 SONG 的调度换成 <audio> 播放即可 */
   var NOTE = {
     "G4": 392.00, "A4": 440.00, "B4": 493.88,
     "C5": 523.25, "D5": 587.33, "E5": 659.25, "F5": 698.46, "G5": 783.99,
