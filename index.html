@@ -216,13 +216,16 @@
     left: 50%;
     top: clamp(64px, 9vh, 96px);
     transform: translate(-50%, -10px);
+    max-width: min(88vw, 720px);
+    text-align: center;
     padding: 9px 16px;
-    border-radius: 999px;
+    border-radius: 14px;
     background: rgba(12, 16, 24, .88);
     border: 1px solid rgba(255, 214, 150, .28);
     color: rgba(255, 240, 214, .92);
     font-size: 12px;
-    letter-spacing: .08em;
+    line-height: 1.6;
+    letter-spacing: .04em;
     opacity: 0;
     transition: opacity .35s ease, transform .35s ease;
     pointer-events: none;
@@ -973,15 +976,36 @@
   var toastEl = document.getElementById("toast");
   var toastTimer = null;
   var gestOn = false, camReady = false, handsDet = null, lastSend = 0;
-  var gOpen = 1.7, gSize = 0.2, pinchReady = true;
-  var handsBase = null, lastLms = 0, tipShown = false;
+  var gOpen = 1.7, gSize = 0.2, pinchReady = true, wantSn = 0;
+  var handsBase = null, lastLms = 0, tipShown = false, errShown = false;
+  var diagCanvas = null, diagCtx = null, lastLuma = -1;
 
-  function toast(msg) {
+  function toast(msg, keep) {
     if (!toastEl) { return; }
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     if (toastTimer) { clearTimeout(toastTimer); }
-    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 5200);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, keep ? 9000 : 5200);
+  }
+
+  function videoLuma() {
+    try {
+      if (!diagCanvas) {
+        diagCanvas = document.createElement("canvas");
+        diagCanvas.width = 32;
+        diagCanvas.height = 24;
+        diagCtx = diagCanvas.getContext("2d");
+      }
+      diagCtx.drawImage(camVid, 0, 0, 32, 24);
+      var d = diagCtx.getImageData(0, 0, 32, 24).data;
+      var sum = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        sum += d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      }
+      return sum / 768;
+    } catch (e) {
+      return -1;
+    }
   }
 
   function loadScript(src) {
@@ -1023,8 +1047,8 @@
       handsDet.setOptions({
         maxNumHands: 1,
         modelComplexity: 0,
-        minDetectionConfidence: 0.45,
-        minTrackingConfidence: 0.45
+        minDetectionConfidence: 0.4,
+        minTrackingConfidence: 0.4
       });
       handsDet.onResults(onHands);
     });
@@ -1032,13 +1056,18 @@
 
   function onHands(res) {
     var lms = res.multiHandLandmarks && res.multiHandLandmarks[0];
+
     if (!lms) {
-      handSeen = Math.max(0, handSeen - 0.06);
-      if (handSeen <= 0) {
-        handSpin *= 0.92;
-        zoomTarget += (1 - zoomTarget) * 0.08;
-        if (gestBtn) { gestBtn.classList.remove("seen"); }
-        burstTarget += (0 - burstTarget) * 0.05;
+      var idle = performance.now() - lastLms;
+      if (idle > 900) {
+        handSeen = Math.max(0, handSeen - 0.04);
+        if (handSeen <= 0) {
+          handSpin *= 0.95;
+          zoomTarget += (1 - zoomTarget) * 0.04;
+          if (gestBtn) { gestBtn.classList.remove("seen"); }
+          wantSn += (0 - wantSn) * 0.03;
+          burstTarget += clamp(wantSn - burstTarget, -0.012, 0.012);
+        }
       }
       return;
     }
@@ -1057,12 +1086,13 @@
       sum += Math.hypot(lms[tips[i]].x - wrist.x, lms[tips[i]].y - wrist.y);
     }
     var openRaw = (sum / 4) / palm;
-    gOpen += (openRaw - gOpen) * 0.35;
-    gSize += (palm - gSize) * 0.25;
+    gOpen += (openRaw - gOpen) * 0.3;
+    gSize += (palm - gSize) * 0.22;
 
-    var want = clamp((gOpen - 1.38) / 0.58, 0, 1);
+    var want = clamp((gOpen - 1.32) / 0.62, 0, 1);
     want = want * want * (3 - 2 * want);
-    burstTarget += clamp(want - burstTarget, -0.06, 0.06);
+    wantSn += (want - wantSn) * 0.09;
+    burstTarget += clamp(wantSn - burstTarget, -0.016, 0.016);
 
     zoomTarget = clamp(0.88 + (gSize - 0.17) * 1.6, 0.84, 1.16);
 
@@ -1075,20 +1105,46 @@
     }
 
     var hx = 1 - mid.x;
-    handSpin += ((hx - 0.5) * 5.4 - handSpin) * 0.3;
+    handSpin += ((hx - 0.5) * 5.4 - handSpin) * 0.25;
   }
 
   function handLoop() {
     if (!gestOn || !camReady || !handsDet) { return; }
     var now = performance.now();
+
     if (now - lastSend > 70 && camVid.readyState >= 2) {
       lastSend = now;
-      try { handsDet.send({ image: camVid }).catch(function () {}); } catch (e) {}
+      try {
+        var p = handsDet.send({ image: camVid });
+        if (p && p.then) {
+          p.then(null, function (err) {
+            if (!errShown) {
+              errShown = true;
+              toast("手势模型运行出错：" + ((err && err.message) || err) + "（模型文件可能没下载成功）", true);
+            }
+          });
+        }
+      } catch (e) {
+        if (!errShown) {
+          errShown = true;
+          toast("手势模型运行出错：" + e.message, true);
+        }
+      }
     }
-    if (!tipShown && now - lastLms > 5000) {
+
+    if (!tipShown && now - lastLms > 6000) {
       tipShown = true;
-      toast("已开摄像头，但还没识别到手：把手抬到镜头前、掌面朝镜头、光线亮一点");
+      lastLuma = videoLuma();
+      if (lastLuma >= 0 && lastLuma < 6) {
+        toast("手势已开，但摄像头画面是黑的：检查是否有其他程序占用摄像头、或镜头被遮挡", true);
+      } else {
+        var s = "手势已开，还没识别到手";
+        if (lastLuma >= 0) { s += "（画面亮度 " + lastLuma.toFixed(0) + "/255）"; }
+        s += "：把手抬到镜头前 40–70cm，掌心朝向镜头，光线亮一点";
+        toast(s, true);
+      }
     }
+
     requestAnimationFrame(handLoop);
   }
 
@@ -1099,6 +1155,8 @@
       gestOn = false;
       return;
     }
+    errShown = false;
+    tipShown = false;
     toast("① 正在打开摄像头…");
     navigator.mediaDevices.getUserMedia({
       video: { width: 640, height: 480, facingMode: "user" },
@@ -1126,6 +1184,7 @@
     gestOn = false;
     camReady = false;
     burstTarget = 0;
+    wantSn = 0;
     handSpin = 0;
     zoomTarget = 1;
     gestBtn.classList.remove("seen");
@@ -1495,7 +1554,8 @@
   window.addEventListener("keydown", function (e) {
     if (e.code === "Space") {
       e.preventDefault();
-      burstTarget = burstTarget > 0.5 ? 0 : 1;
+      wantSn = burstTarget > 0.5 ? 0 : 1;
+      burstTarget = wantSn;
     }
   });
 
