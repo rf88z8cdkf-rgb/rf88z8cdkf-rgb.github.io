@@ -201,6 +201,84 @@
     .music .label { display: none; }
     .music.on .label { display: inline; }
   }
+
+  /* ---------- 手势开关 / 摄像头小窗 ---------- */
+  .gest {
+    pointer-events: auto;
+    margin-left: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 214, 150, .26);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .03);
+    color: rgba(255, 214, 150, .82);
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: .18em;
+    cursor: pointer;
+    transition: background .3s ease, border-color .3s ease, box-shadow .3s ease, color .3s ease;
+  }
+  .gest:hover {
+    background: rgba(255, 214, 150, .1);
+    border-color: rgba(255, 214, 150, .5);
+  }
+  .gest.on {
+    color: #fff3d8;
+    border-color: rgba(255, 214, 150, .72);
+    box-shadow: 0 0 18px rgba(255, 180, 90, .26);
+  }
+  .gest .palm {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: currentColor;
+    opacity: .5;
+  }
+  .gest.on .palm { opacity: 1; animation: breathe 1.8s ease-in-out infinite; }
+
+  .cam {
+    position: fixed;
+    right: clamp(16px, 3vw, 38px);
+    bottom: clamp(16px, 3vw, 38px);
+    width: 168px;
+    height: 126px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 214, 150, .34);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .55);
+    display: none;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .cam.on { display: block; }
+  .cam video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+    display: block;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: clamp(86px, 12vh, 120px);
+    transform: translate(-50%, 12px);
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: rgba(12, 16, 24, .86);
+    border: 1px solid rgba(255, 214, 150, .28);
+    color: rgba(255, 240, 214, .92);
+    font-size: 12px;
+    letter-spacing: .08em;
+    opacity: 0;
+    transition: opacity .35s ease, transform .35s ease;
+    pointer-events: none;
+    z-index: 8;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -215,6 +293,10 @@
         <span class="eq"><i></i><i></i><i></i></span>
         <span class="label">音乐</span>
       </button>
+      <button class="gest" id="gest" type="button" aria-label="开启手势控制">
+        <span class="palm"></span>
+        <span class="label">手势</span>
+      </button>
     </header>
 
     <div class="hero">
@@ -224,7 +306,10 @@
     </div>
   </div>
 
-  <div class="hint" id="hint">拖动可旋转整棵树</div>
+  <div class="hint" id="hint">拖动可旋转整棵树 · 点「手势」用摄像头控制</div>
+
+  <div class="cam" id="cam"><video id="camv" muted playsinline></video></div>
+  <div class="toast" id="toast"></div>
 
 <script>
 (function () {
@@ -245,6 +330,7 @@
 
   var W = 0, H = 0, DPR = 1, cx = 0, cy = 0, S = 1;
   var rot = 0.5, spin = 0.17, fling = 0, dragging = false, lastX = 0;
+  var burst = 0, burstTarget = 0, handSpin = 0, handSeen = 0;
   var treePoints = [], lights = [], garland = [], snow = [];
   var poolGrad = null;
   var startTime = 0, lastFrame = 0;
@@ -304,6 +390,9 @@
         x: Math.cos(a) * rr,
         y: APEX + t * (BASE - APEX),
         z: Math.sin(a) * rr,
+        sx: (Math.random() - 0.5) * 1040,
+        sy: (Math.random() - 0.5) * 780,
+        sz: (Math.random() - 0.5) * 1040,
         t: t,
         size: rand(1.5, 2.7),
         key: LEAF_KEYS[(Math.random() * LEAF_KEYS.length) | 0],
@@ -322,6 +411,9 @@
         x: Math.cos(ang) * rad,
         y: APEX + tl * (BASE - APEX),
         z: Math.sin(ang) * rad,
+        sx: (Math.random() - 0.5) * 1040,
+        sy: (Math.random() - 0.5) * 780,
+        sz: (Math.random() - 0.5) * 1040,
         t: tl,
         size: rand(2.8, 4.4),
         key: LIGHT_KEYS[(Math.random() * LIGHT_KEYS.length) | 0],
@@ -339,6 +431,9 @@
         x: Math.cos(ag) * rg,
         y: APEX + tg * (BASE - APEX),
         z: Math.sin(ag) * rg,
+        sx: (Math.random() - 0.5) * 1040,
+        sy: (Math.random() - 0.5) * 780,
+        sz: (Math.random() - 0.5) * 1040,
         t: tg,
         size: rand(1.5, 2.2),
         idx: k
@@ -672,6 +767,145 @@
     });
   }
 
+  /* ================= 手势控制：摄像头 + MediaPipe Hands ================= */
+  var gestBtn = document.getElementById("gest");
+  var camBox = document.getElementById("cam");
+  var camVid = document.getElementById("camv");
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  var gestOn = false, camReady = false, handsDet = null, lastSend = 0;
+
+  function toast(msg) {
+    if (!toastEl) { return; }
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    if (toastTimer) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 4200);
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error("脚本加载失败")); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function ensureHands() {
+    if (handsDet) { return Promise.resolve(); }
+    return loadScript("https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js")
+      .then(function () {
+        handsDet = new window.Hands({
+          locateFile: function (f) {
+            return "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/" + f;
+          }
+        });
+        handsDet.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 0,
+          minDetectionConfidence: 0.55,
+          minTrackingConfidence: 0.55
+        });
+        handsDet.onResults(onHands);
+      });
+  }
+
+  function onHands(res) {
+    var lms = res.multiHandLandmarks && res.multiHandLandmarks[0];
+    if (!lms) {
+      handSeen = Math.max(0, handSeen - 0.08);
+      if (handSeen <= 0) { handSpin *= 0.9; }
+      return;
+    }
+    handSeen = 1;
+
+    var wrist = lms[0];
+    var mid = lms[9];
+    var size = Math.hypot(mid.x - wrist.x, mid.y - wrist.y) || 0.001;
+
+    var tips = [8, 12, 16, 20];
+    var sum = 0;
+    for (var i = 0; i < tips.length; i++) {
+      var tp = lms[tips[i]];
+      sum += Math.hypot(tp.x - wrist.x, tp.y - wrist.y);
+    }
+    var open = (sum / tips.length) / size;      /* 握拳约 1.1–1.5，张开 1.9 以上 */
+
+    /* 手的横向位置 → 旋转速度（画面是镜像的，所以用 1-x） */
+    var hx = 1 - mid.x;
+    handSpin += ((hx - 0.5) * 5.4 - handSpin) * 0.28;
+
+    /* 张开 → 散开；握拳 → 聚合 */
+    if (open > 1.9) { burstTarget = 1; }
+    else if (open < 1.5) { burstTarget = 0; }
+  }
+
+  function handLoop() {
+    if (!gestOn || !camReady || !handsDet) { return; }
+    var now = performance.now();
+    if (now - lastSend > 70 && camVid.readyState >= 2) {
+      lastSend = now;
+      try { handsDet.send({ image: camVid }).catch(function () {}); } catch (e) {}
+    }
+    requestAnimationFrame(handLoop);
+  }
+
+  function startGesture() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast("这个浏览器不支持摄像头，先用鼠标拖动吧");
+      gestBtn.classList.remove("on");
+      gestOn = false;
+      return;
+    }
+    toast("正在打开摄像头…");
+    navigator.mediaDevices.getUserMedia({
+      video: { width: 640, height: 480, facingMode: "user" },
+      audio: false
+    }).then(function (stream) {
+      camVid.srcObject = stream;
+      camVid.play();
+      camBox.classList.add("on");
+      camReady = true;
+      return ensureHands();
+    }).then(function () {
+      toast("手势已开启：张开手 = 散开 · 握拳 = 聚合 · 左右移动 = 转树");
+      requestAnimationFrame(handLoop);
+    }).catch(function (e) {
+      var msg = (e && e.message) ? e.message : "未知错误";
+      toast("手势没开起来：" + msg);
+      gestBtn.classList.remove("on");
+      gestOn = false;
+      camBox.classList.remove("on");
+    });
+  }
+
+  function stopGesture() {
+    gestOn = false;
+    camReady = false;
+    burstTarget = 0;
+    handSpin = 0;
+    camBox.classList.remove("on");
+    gestBtn.classList.remove("on");
+    if (camVid && camVid.srcObject) {
+      var tracks = camVid.srcObject.getTracks ? camVid.srcObject.getTracks() : [];
+      for (var i = 0; i < tracks.length; i++) { tracks[i].stop(); }
+      camVid.srcObject = null;
+    }
+    toast("手势已关闭");
+  }
+
+  if (gestBtn) {
+    gestBtn.addEventListener("click", function () {
+      if (gestOn) { stopGesture(); return; }
+      gestOn = true;
+      gestBtn.classList.add("on");
+      startGesture();
+    });
+  }
+
   /* ---------------- 尺寸 ---------------- */
   function resize() {
     W = window.innerWidth;
@@ -782,8 +1016,10 @@
     var prog = clamp((now - startTime) / 2.6, 0, 1);
     var grow = 1 - Math.pow(1 - prog, 3);
 
+    burst += (burstTarget - burst) * Math.min(1, dt * 3.4);
+
     if (!dragging) {
-      rot += (spin + fling) * dt;
+      rot += (spin + fling + handSpin) * dt;
       fling *= Math.exp(-2.4 * dt);
     }
 
@@ -809,12 +1045,16 @@
       var p = treePoints[i];
       if ((1 - p.t) > grow) { continue; }
 
-      var rx = p.x * c + p.z * s;
-      var rz = -p.x * s + p.z * c;
+      var bx = p.x + (p.sx - p.x) * burst;
+      var by = p.y + (p.sy - p.y) * burst;
+      var bz = p.z + (p.sz - p.z) * burst;
+
+      var rx = bx * c + bz * s;
+      var rz = -bx * s + bz * c;
       var persp = FOCAL / (FOCAL + rz);
 
       var sx = cx + rx * persp * S;
-      var sy = cy + p.y * persp * S;
+      var sy = cy + by * persp * S;
       var dsz = p.size * S * 3.1 * persp;
 
       var depth = clamp((persp - 0.83) / 0.4, 0, 1);
@@ -831,12 +1071,16 @@
       var gg = garland[k];
       if ((1 - gg.t) > grow) { continue; }
 
-      var grx = gg.x * c + gg.z * s;
-      var grz = -gg.x * s + gg.z * c;
+      var gbx = gg.x + (gg.sx - gg.x) * burst;
+      var gby = gg.y + (gg.sy - gg.y) * burst;
+      var gbz = gg.z + (gg.sz - gg.z) * burst;
+
+      var grx = gbx * c + gbz * s;
+      var grz = -gbx * s + gbz * c;
       var gpersp = FOCAL / (FOCAL + grz);
 
       var gx = cx + grx * gpersp * S;
-      var gy = cy + gg.y * gpersp * S;
+      var gy = cy + gby * gpersp * S;
       var gsize = gg.size * S * 3.2 * gpersp;
 
       var chase = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(now * 2.8 - gg.idx * 0.24));
@@ -852,12 +1096,16 @@
       var l = lights[m];
       if ((1 - l.t) > grow) { continue; }
 
-      var lrx = l.x * c + l.z * s;
-      var lrz = -l.x * s + l.z * c;
+      var lbx = l.x + (l.sx - l.x) * burst;
+      var lby = l.y + (l.sy - l.y) * burst;
+      var lbz = l.z + (l.sz - l.z) * burst;
+
+      var lrx = lbx * c + lbz * s;
+      var lrz = -lbx * s + lbz * c;
       var lpersp = FOCAL / (FOCAL + lrz);
 
       var lx = cx + lrx * lpersp * S;
-      var ly = cy + l.y * lpersp * S;
+      var ly = cy + lby * lpersp * S;
       var ls = l.size * S * 3.4 * lpersp;
 
       var blink = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(now * l.speed + l.ph), 1.4);
@@ -943,6 +1191,13 @@
   }
 
   /* ---------------- 启动 ---------------- */
+  window.addEventListener("keydown", function (e) {
+    if (e.code === "Space") {
+      e.preventDefault();
+      burstTarget = burstTarget > 0.5 ? 0 : 1;
+    }
+  });
+
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     if (resizeTimer) { clearTimeout(resizeTimer); }
