@@ -563,7 +563,7 @@
     "https://aka.doubaocdn.com/s/imFAEUDrUG"
   ];
   var photoCards = [];
-  var PHOTO_RING = 1.62;
+  var PHOTO_RING = 1.58;
   var PHOTO_Y = 0.52;
   var CARD_W = 76;
   var CARD_RATIO = 1.3;
@@ -624,9 +624,9 @@
       var rx = bx * c + bz * s;
       var rz = -bx * s + bz * c;
 
-      /* 靠近树正前方（含正后方轴心）逐渐淡出，永不压树 */
-      var front = clamp((rz + 60) / 170, 0, 1);
-      var center = clamp((Math.abs(rx) / R0 - 0.42) / 0.2, 0, 1);
+      /* 靠近正前方与正后方轴心逐渐淡出，不压在树身上 */
+      var front = clamp((rz + 30) / 150, 0, 1);
+      var center = clamp((Math.abs(rx) / R0 - 0.34) / 0.18, 0, 1);
       var vis = (1 - front) * center;
       if (vis < 0.02) { continue; }
 
