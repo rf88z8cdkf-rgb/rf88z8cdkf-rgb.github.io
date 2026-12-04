@@ -563,9 +563,9 @@
     "https://aka.doubaocdn.com/s/imFAEUDrUG"
   ];
   var photoCards = [];
-  var PHOTO_RING = 1.96;
+  var PHOTO_RING = 1.62;
   var PHOTO_Y = 0.52;
-  var CARD_W = 84;
+  var CARD_W = 76;
   var CARD_RATIO = 1.3;
 
   function buildPhotos() {
@@ -610,27 +610,27 @@
     photoVis = photoVis * photoVis * (3 - 2 * photoVis);
     if (photoVis < 0.01) { return; }
 
-    var spread = 1 + burst * 0.34;
     var bandY = APEX + PHOTO_Y * (BASE - APEX);
+    var R0 = MAXR * PHOTO_RING;
 
     for (var i = 0; i < photoCards.length; i++) {
       var card = photoCards[i];
       if (!card.ready) { continue; }
 
-      var bx = card.x * spread;
-      var bz = card.z * spread;
+      var bx = card.x;
+      var bz = card.z;
       var by = bandY + Math.sin(now * 0.6 + card.ph) * 5;
 
       var rx = bx * c + bz * s;
       var rz = -bx * s + bz * c;
 
-      /* 只在远侧显示：越靠近正面越淡，彻底不压树 */
-      var front = clamp((rz + 120) / 200, 0, 1);
-      var side = 1 - front;
-      if (side < 0.02) { continue; }
+      /* 靠近树正前方（含正后方轴心）逐渐淡出，永不压树 */
+      var front = clamp((rz + 60) / 170, 0, 1);
+      var center = clamp((Math.abs(rx) / R0 - 0.42) / 0.2, 0, 1);
+      var vis = (1 - front) * center;
+      if (vis < 0.02) { continue; }
 
-      var persp = FOCAL / (FOCAL + rz);
-      persp = clamp(persp, 0.94, 1.06);
+      var persp = clamp(FOCAL / (FOCAL + rz), 0.94, 1.06);
 
       var px = cx + rx * persp * S;
       var py = cy + by * persp * S;
@@ -639,7 +639,7 @@
       var h = w * CARD_RATIO;
       if (w < 8) { continue; }
 
-      var alpha = side * grow * photoVis * 0.95;
+      var alpha = vis * grow * photoVis * 0.95;
       var x0 = px - w / 2, y0 = py - h / 2, r = Math.max(3, w * 0.055);
 
       ctx.save();
