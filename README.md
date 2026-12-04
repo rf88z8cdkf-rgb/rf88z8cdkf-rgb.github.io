@@ -4,7 +4,6 @@ Christmas tree v17.6 — 单文件 Canvas 2D 粒子圣诞树，带摄像头手�
 
 - 线上地址：https://rf88z8cdkf-rgb.github.io/
 - 源码：本仓库 `index.html`（单文件，无构建步骤）
-- 归档说明仓库：https://github.com/rf88z8cdkf-rgb/christmas-tree-v17.6
 
 ## 页面功能
 
