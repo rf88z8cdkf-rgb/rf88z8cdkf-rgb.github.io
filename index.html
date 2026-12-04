@@ -553,7 +553,7 @@
     poolGrad = { grad: g, y: by, rad: rad };
   }
 
-  /* ===== 环绕照片：六张等大贴在环上，前后靠真透视错开 ===== */
+  /* ===== 环绕照片：六张等大贴在环上，角度微抖 + 真透视错开前后 ===== */
   var PHOTOS = [
     "https://aka.doubaocdn.com/s/nQ1EzYnUKB",
     "https://aka.doubaocdn.com/s/JSnlJf007A",
@@ -565,7 +565,7 @@
   var photoCards = [];
   var PHOTO_RING = 1.5;
   var PHOTO_Y = 0.52;
-  var CARD_W = 72;
+  var CARD_W = 70;
   var CARD_RATIO = 1.3;
   var PHOTO_PF = 820;
 
@@ -573,7 +573,7 @@
     photoCards = [];
     var n = PHOTOS.length;
     for (var i = 0; i < n; i++) {
-      var a0 = (i / n) * TAU + 0.35;
+      var a0 = (i / n) * TAU + 0.35 + (Math.random() - 0.5) * 0.34;
       var R = MAXR * PHOTO_RING;
       var card = {
         x: Math.cos(a0) * R,
@@ -623,12 +623,12 @@
       var rx = card.x * c + card.z * s;
       var rz = -card.x * s + card.z * c;
 
-      var vis = clamp((Math.abs(rx) / R0 - 0.1) / 0.26, 0, 1);
-      if (vis < 0.03) { continue; }
+      var vis = clamp((Math.abs(rx) / R0 - 0.16) / 0.26, 0, 1);
+      if (vis < 0.04) { continue; }
 
-      var p = clamp(PHOTO_PF / (PHOTO_PF + rz), 0.7, 1.32);
+      var p = clamp(PHOTO_PF / (PHOTO_PF + rz), 0.7, 1.3);
       var px = cx + rx * p * S;
-      var py = cy + by * p * S;
+      var py = cy + by * p * S + (p - 1) * 30;
 
       var edge = clamp((W * 0.46 - Math.abs(px - cx)) / (W * 0.08), 0, 1);
       if (edge <= 0) { continue; }
@@ -644,7 +644,7 @@
 
     for (var n = 0; n < list.length; n++) {
       var e = list[n];
-      var w = CARD_W * S * (0.9 + 0.1 * photoVis) * (1 + (e.p - 1) * 0.45);
+      var w = CARD_W * S * (0.9 + 0.1 * photoVis) * (1 + (e.p - 1) * 0.8);
       var h = w * CARD_RATIO;
       if (w < 8) { continue; }
 
@@ -1441,8 +1441,6 @@
       ctx.fillRect(cx - poolGrad.rad, poolGrad.y - poolGrad.rad, poolGrad.rad * 2, poolGrad.rad * 2);
     }
 
-    drawPhotos(now, c, s, grow);
-
     drawOrnaments(now, c, s, false);
 
     ctx.globalCompositeOperation = "lighter";
@@ -1503,6 +1501,10 @@
 
     drawStar(now, grow);
     drawOrnaments(now, c, s, true);
+
+    ctx.globalCompositeOperation = "source-over";
+    drawPhotos(now, c, s, grow);
+    ctx.globalCompositeOperation = "lighter";
 
     var snowSpeed = reduced ? 0.35 : 1;
     for (var n2 = 0; n2 < snow.length; n2++) {
