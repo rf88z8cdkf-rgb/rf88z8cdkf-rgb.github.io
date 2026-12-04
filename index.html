@@ -601,7 +601,6 @@
   function drawPhotos(now, c, s, near, grow) {
     if (!photoCards.length) { return; }
 
-    /* 照片可见度完全跟着“散开度”走：握拳(0) → 隐藏，张手(1) → 全现 */
     var photoVis = clamp((burst - 0.1) / 0.45, 0, 1);
     photoVis = photoVis * photoVis * (3 - 2 * photoVis);
     if (photoVis < 0.01) { return; }
@@ -975,13 +974,14 @@
   var toastTimer = null;
   var gestOn = false, camReady = false, handsDet = null, lastSend = 0;
   var gOpen = 1.7, gSize = 0.2, pinchReady = true;
+  var handsBase = null, lastLms = 0, tipShown = false;
 
   function toast(msg) {
     if (!toastEl) { return; }
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     if (toastTimer) { clearTimeout(toastTimer); }
-    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 4600);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 5200);
   }
 
   function loadScript(src) {
@@ -990,28 +990,44 @@
       s.src = src;
       s.async = true;
       s.onload = resolve;
-      s.onerror = function () { reject(new Error("脚本加载失败")); };
+      s.onerror = function () { reject(new Error("加载失败")); };
       document.head.appendChild(s);
     });
   }
 
+  var HANDS_BASES = [
+    "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/",
+    "https://unpkg.com/@mediapipe/hands@0.4.1675469240/",
+    "https://fastly.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"
+  ];
+
   function ensureHands() {
     if (handsDet) { return Promise.resolve(); }
-    return loadScript("https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js")
-      .then(function () {
-        handsDet = new window.Hands({
-          locateFile: function (f) {
-            return "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/" + f;
-          }
-        });
-        handsDet.setOptions({
-          maxNumHands: 1,
-          modelComplexity: 0,
-          minDetectionConfidence: 0.55,
-          minTrackingConfidence: 0.55
-        });
-        handsDet.onResults(onHands);
+
+    function attempt(i) {
+      if (i >= HANDS_BASES.length) {
+        return Promise.reject(new Error("手势模型下载失败（网络）"));
+      }
+      return loadScript(HANDS_BASES[i] + "hands.js").then(function () {
+        if (!window.Hands) { throw new Error("no Hands"); }
+        handsBase = HANDS_BASES[i];
+      }).catch(function () {
+        return attempt(i + 1);
       });
+    }
+
+    return attempt(0).then(function () {
+      handsDet = new window.Hands({
+        locateFile: function (f) { return handsBase + f; }
+      });
+      handsDet.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 0,
+        minDetectionConfidence: 0.45,
+        minTrackingConfidence: 0.45
+      });
+      handsDet.onResults(onHands);
+    });
   }
 
   function onHands(res) {
@@ -1022,9 +1038,12 @@
         handSpin *= 0.92;
         zoomTarget += (1 - zoomTarget) * 0.08;
         if (gestBtn) { gestBtn.classList.remove("seen"); }
+        burstTarget += (0 - burstTarget) * 0.05;
       }
       return;
     }
+
+    lastLms = performance.now();
     handSeen = 1;
     if (gestBtn) { gestBtn.classList.add("seen"); }
 
@@ -1038,14 +1057,14 @@
       sum += Math.hypot(lms[tips[i]].x - wrist.x, lms[tips[i]].y - wrist.y);
     }
     var openRaw = (sum / 4) / palm;
-    gOpen += (openRaw - gOpen) * 0.3;
-    gSize += (palm - gSize) * 0.22;
+    gOpen += (openRaw - gOpen) * 0.35;
+    gSize += (palm - gSize) * 0.25;
 
-    var want = clamp((gOpen - 1.42) / 0.62, 0, 1);
+    var want = clamp((gOpen - 1.38) / 0.58, 0, 1);
     want = want * want * (3 - 2 * want);
-    burstTarget += clamp(want - burstTarget, -0.05, 0.05);
+    burstTarget += clamp(want - burstTarget, -0.06, 0.06);
 
-    zoomTarget = clamp(0.88 + (gSize - 0.17) * 1.5, 0.84, 1.16);
+    zoomTarget = clamp(0.88 + (gSize - 0.17) * 1.6, 0.84, 1.16);
 
     var pinch = Math.hypot(lms[4].x - lms[8].x, lms[4].y - lms[8].y) / palm;
     if (pinch < 0.4 && pinchReady) {
@@ -1056,7 +1075,7 @@
     }
 
     var hx = 1 - mid.x;
-    handSpin += ((hx - 0.5) * 5.4 - handSpin) * 0.28;
+    handSpin += ((hx - 0.5) * 5.4 - handSpin) * 0.3;
   }
 
   function handLoop() {
@@ -1065,6 +1084,10 @@
     if (now - lastSend > 70 && camVid.readyState >= 2) {
       lastSend = now;
       try { handsDet.send({ image: camVid }).catch(function () {}); } catch (e) {}
+    }
+    if (!tipShown && now - lastLms > 5000) {
+      tipShown = true;
+      toast("已开摄像头，但还没识别到手：把手抬到镜头前、掌面朝镜头、光线亮一点");
     }
     requestAnimationFrame(handLoop);
   }
@@ -1076,7 +1099,7 @@
       gestOn = false;
       return;
     }
-    toast("正在打开摄像头…");
+    toast("① 正在打开摄像头…");
     navigator.mediaDevices.getUserMedia({
       video: { width: 640, height: 480, facingMode: "user" },
       audio: false
@@ -1084,13 +1107,16 @@
       camVid.srcObject = stream;
       camVid.play();
       camReady = true;
+      toast("② 摄像头已开，正在下载手势模型…");
       return ensureHands();
     }).then(function () {
-      toast("手势（画面上不显示）：张手 = 粒子与照片一起散开 · 握拳 = 聚回成树 · 左右 = 转 · 前后推拉 = 缩放 · 拇指食指一捏 = 光爆");
+      lastLms = performance.now();
+      tipShown = false;
+      toast("③ 就绪：张手 = 散开 · 握拳 = 聚回 · 左右 = 转 · 前后 = 缩放 · 拇食指一捏 = 光爆");
       requestAnimationFrame(handLoop);
     }).catch(function (e) {
       var msg = (e && e.message) ? e.message : "未知错误";
-      toast("手势没开起来：" + msg);
+      toast("手势没开起来：" + msg + "（可先用鼠标拖动 / 空格键）");
       gestBtn.classList.remove("on");
       gestOn = false;
     });
