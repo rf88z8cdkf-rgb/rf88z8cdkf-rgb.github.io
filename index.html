@@ -281,7 +281,7 @@
 
   var APEX = -248;
   var BASE = 214;
-  var TRUNK = 92;
+  var TRUNK = 84;
   var MAXR = 198;
 
   var W = 0, H = 0, DPR = 1, cx = 0, cy = 0, S = 1, Sbase = 1, cyBase = 0;
@@ -317,8 +317,8 @@
   makeSprite("leafC", "rgba(255,215,150,0.95)", "rgba(255,160,60,0.66)");
   makeSprite("leafD", "rgba(226,255,248,0.9)", "rgba(58,212,198,0.55)");
   makeSprite("tipW", "rgba(255,255,255,1)", "rgba(200,255,236,0.6)");
-  makeSprite("bark", "rgba(255,226,180,0.9)", "rgba(150,96,52,0.5)");
-  makeSprite("barkLit", "rgba(255,240,206,1)", "rgba(214,142,66,0.6)");
+  makeSprite("bark", "rgba(255,196,140,0.5)", "rgba(96,60,32,0.3)");
+  makeSprite("barkLit", "rgba(255,224,176,0.7)", "rgba(160,104,48,0.4)");
   makeSprite("gold",  "rgba(255,250,226,1)",    "rgba(255,188,88,0.86)");
   makeSprite("red",   "rgba(255,238,228,1)",    "rgba(255,92,92,0.86)");
   makeSprite("ice",   "rgba(246,253,255,1)",    "rgba(146,212,255,0.86)");
@@ -327,7 +327,6 @@
   makeSprite("glowGold", "rgba(255,226,168,0.9)", "rgba(255,150,42,0.42)");
   makeSprite("glowRed",  "rgba(255,196,186,0.9)", "rgba(226,42,58,0.42)");
 
-  /* 立体球贴图：高光 + 环境反光 + 边缘亮线 */
   function makeBall(name, c0, c1, c2, c3, rim) {
     var SZ = 176;
     var c = document.createElement("canvas");
@@ -384,7 +383,7 @@
   var LEAF_KEYS = ["leafA", "leafA", "leafB", "leafB", "leafD"];
   var LIGHT_KEYS = ["gold", "gold", "gold", "red", "ice", "white"];
 
-  /* 轮廓更接近真杉：尖部收得锐，下部鼓开 */
+  /* 轮廓更接近真杉：尖部收锐，下部鼓开 */
   function surfaceRadius(t) {
     var r = 5 + MAXR * Math.pow(t, 1.16);
     var tier = (t * 11) % 1;
@@ -421,8 +420,8 @@
       });
     }
 
-    /* 树尖：单独加密，把尖顶收成一个看得出来的锥 */
-    for (var q2 = 0; q2 < 620; q2++) {
+    /* 树尖单独加密，把尖顶收成一个能看出来的锥 */
+    for (var q2 = 0; q2 < 580; q2++) {
       var tp = Math.pow(Math.random(), 1.7) * 0.24;
       var ap = Math.random() * TAU;
       var rp = surfaceRadius(tp) * rand(0.35, 0.98);
@@ -434,31 +433,31 @@
         sy: (Math.random() - 0.5) * 700,
         sz: (Math.random() - 0.5) * 900,
         t: tp,
-        size: rand(1.1, 2.0),
-        key: Math.random() < 0.75 ? "tipW" : "leafD",
-        alpha: rand(0.55, 1),
+        size: rand(1.0, 1.8),
+        key: Math.random() < 0.72 ? "tipW" : "leafD",
+        alpha: rand(0.42, 0.86),
         ph: Math.random() * TAU,
         tw: rand(0.8, 2.2)
       });
     }
 
-    /* 树干：一小段粒子柱，不靠贴图 */
-    for (var q3 = 0; q3 < 300; q3++) {
+    /* 树干：只露一小段粒子柱 */
+    for (var q3 = 0; q3 < 210; q3++) {
       var ty = Math.random();
       var ay = Math.random() * TAU;
-      var rrad = 17 * (1 - 0.22 * ty);
-      var rh = rrad * Math.pow(Math.random(), 0.55);
+      var rrad = 13.5 * (1 - 0.2 * ty);
+      var rh = rrad * Math.pow(Math.random(), 0.5);
       trunkPoints.push({
         x: Math.cos(ay) * rh,
-        y: BASE - 8 + ty * TRUNK,
+        y: BASE - 26 + ty * TRUNK,
         z: Math.sin(ay) * rh,
-        sx: (Math.random() - 0.5) * 620,
-        sy: (Math.random() - 0.5) * 480,
-        sz: (Math.random() - 0.5) * 620,
+        sx: (Math.random() - 0.5) * 560,
+        sy: (Math.random() - 0.5) * 440,
+        sz: (Math.random() - 0.5) * 560,
         t: 1,
-        size: rand(1.3, 2.3),
-        key: Math.random() < 0.72 ? "bark" : "barkLit",
-        alpha: rand(0.32, 0.8),
+        size: rand(1.0, 1.8),
+        key: Math.random() < 0.78 ? "bark" : "barkLit",
+        alpha: rand(0.14, 0.44),
         ph: Math.random() * TAU,
         tw: rand(0.5, 1.4)
       });
@@ -500,7 +499,7 @@
       });
     }
 
-    /* 立体球：分层 + 绕圈均匀铺，避免挤成一条 */
+    /* 立体球：分层 + 绕圈均匀铺 */
     var total = 58;
     for (var o = 0; o < total; o++) {
       var band = o / total;
@@ -573,7 +572,7 @@
   }
 
   function updatePool() {
-    var by = cy + (BASE + TRUNK * 0.35) * S * 0.96;
+    var by = cy + (BASE + TRUNK * 0.3) * S * 0.96;
     var rad = MAXR * S * 1.65;
     var g = ctx.createRadialGradient(cx, by, 0, cx, by, rad);
     g.addColorStop(0, "rgba(255,196,124,0.15)");
@@ -1047,7 +1046,6 @@
     var mid = lms[9];
     var palm = Math.hypot(mid.x - wrist.x, mid.y - wrist.y) || 0.001;
 
-    /* 张开度：四个指尖到手腕的平均距离 / 掌宽 */
     var tips = [8, 12, 16, 20];
     var sum = 0;
     for (var i = 0; i < tips.length; i++) {
@@ -1057,7 +1055,7 @@
     gOpen += (openRaw - gOpen) * 0.3;
     gSize += (palm - gSize) * 0.22;
 
-    /* 散开程度连续映射：手慢慢张，粒子就慢慢开，不会一下跳到底 */
+    /* 散开程度连续映射：手慢慢张，粒子慢慢开 */
     var want = clamp((gOpen - 1.42) / 0.62, 0, 1);
     want = want * want * (3 - 2 * want);
     burstTarget += clamp(want - burstTarget, -0.05, 0.05);
@@ -1065,7 +1063,7 @@
     /* 手推近 / 拉远 → 整体缩放 */
     zoomTarget = clamp(0.88 + (gSize - 0.17) * 1.5, 0.84, 1.16);
 
-    /* 捏合（拇指 + 食指）→ 一次光爆 */
+    /* 拇指食指一捏 → 一次光爆 */
     var pinch = Math.hypot(lms[4].x - lms[8].x, lms[4].y - lms[8].y) / palm;
     if (pinch < 0.4 && pinchReady) {
       pinchReady = false;
@@ -1074,7 +1072,6 @@
       pinchReady = true;
     }
 
-    /* 左右移动 → 绕树飞 */
     var hx = 1 - mid.x;
     handSpin += ((hx - 0.5) * 5.4 - handSpin) * 0.28;
   }
@@ -1240,7 +1237,7 @@
   }
 
   function drawOrnaments(now, c, s, near) {
-    var i, o, bx, by, bz, rx, rz, persp, px, py, size, gs, glowK;
+    var i, o, bx, by, bz, rx, rz, persp, px, py, size, gs;
 
     for (i = 0; i < ornaments.length; i++) {
       o = ornaments[i];
@@ -1283,7 +1280,6 @@
     ctx.globalAlpha = 1;
   }
 
-  /* 通用：一批粒子的投影绘制 */
   function drawCloud(list, now, c, s, grow, PR, PR2, boost) {
     for (var i = 0; i < list.length; i++) {
       var p = list[i];
@@ -1332,14 +1328,12 @@
     var prog = clamp((now - startTime) / 2.6, 0, 1);
     var grow = 1 - Math.pow(1 - prog, 3);
 
-    /* 弹性收放（带过冲） */
     burstV += (burstTarget - burst) * 72 * dt;
     burstV *= Math.exp(-6.4 * dt);
     burst += burstV * dt;
     if (burst < -0.1) { burst = -0.1; burstV = 0; }
     if (burst > 1.16) { burst = 1.16; burstV = 0; }
 
-    /* 手势缩放（平滑） */
     zoomSn += (zoomTarget - zoomSn) * Math.min(1, dt * 4.5);
     S = Sbase * zoomSn;
     cy = cyBase;
