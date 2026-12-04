@@ -412,12 +412,8 @@
        PHOTOS = [{ src: "photos/us-1.jpg", caption: "2024 冬天" }];
      留空数组则不显示任何相框。 */
   var PHOTOS = [
-    { src: "https://aka.doubaocdn.com/s/nQ1EzYnUKB", caption: "海边的黄昏" },
-    { src: "https://aka.doubaocdn.com/s/JSnlJf007A", caption: "城市广场" },
-    { src: "https://aka.doubaocdn.com/s/8YRtJcVWbn", caption: "楼顶看城" },
-    { src: "https://aka.doubaocdn.com/s/LNy6c2KC1b", caption: "山脊晚霞" },
-    { src: "https://aka.doubaocdn.com/s/mUhvfpVZDq", caption: "落日与湖" },
-    { src: "https://aka.doubaocdn.com/s/imFAEUDrUG", caption: "漫山的夏天" }
+    /* 目前为空：不显示任何相框。想加回来就往这里填，例如
+       { src: "photos/us-1.jpg", caption: "2024 冬天" } */
   ];
   var photoCards = [];
 
@@ -533,6 +529,7 @@
   /* ================= 背景音乐：浏览器合成音乐盒，无需音频文件 =================
      换成本地 mp3：把下面 SONG 的调度换成 <audio> 播放即可 */
   var NOTE = {
+    "C4": 261.63, "D4": 293.66, "E4": 329.63, "F4": 349.23,
     "G4": 392.00, "A4": 440.00, "B4": 493.88,
     "C5": 523.25, "D5": 587.33, "E5": 659.25, "F5": 698.46, "G5": 783.99,
     "A5": 880.00, "B5": 987.77, "C6": 1046.50
@@ -553,6 +550,24 @@
     /* Good tidings for Christmas and a happy New Year */
     ["D5", 1], ["E5", 1], ["D5", 1], ["C5", 1], ["G5", 1], ["G5", 1],
     ["G4", 0.5], ["G4", 0.5], ["A4", 1], ["D5", 1], ["B4", 1], ["C5", 2]
+  ];
+
+  /* 和声：和弦声部（左手），[和弦名, 拍数]，每 3 拍换一次 = 每小节一个和弦 */
+  var VOICE = {
+    "C":  ["C4", "E4", "G4"],
+    "F":  ["F4", "A4", "C5"],
+    "G":  ["G4", "B4", "D5"],
+    "Am": ["A4", "C5", "E5"]
+  };
+  var CHORDS = [
+    ["C", 3], ["F", 3],          /* We wish you a merry Christmas */
+    ["C", 3], ["G", 3],
+    ["C", 3], ["Am", 3],
+    ["G", 3], ["C", 3],          /* and a happy New Year */
+    ["C", 6],                    /* Good tidings we bring */
+    ["G", 6],                    /* to you and your kin */
+    ["G", 3], ["C", 3],          /* Good tidings for Christmas */
+    ["G", 3], ["C", 3]           /* and a happy New Year */
   ];
 
   var actx = null, master = null, musicOn = false, musicTimer = null;
@@ -601,17 +616,33 @@
     var t0 = actx.currentTime + 0.15;
     var acc = 0;
 
+    /* 旋律（右手）：一点点力度变化，别像节拍器 */
     for (var i = 0; i < SONG.length; i++) {
       var n = SONG[i];
       var len = n[1] * beat;
       var f = NOTE[n[0]];
       if (f) {
-        bell(f, t0 + acc, Math.min(len * 1.5, 1.4), 0.5);
+        var vol = 0.44 + 0.06 * Math.sin(i * 0.7);
+        bell(f, t0 + acc, Math.min(len * 1.5, 1.4), vol);
         if (n[1] >= 1.5) {
-          bell(f * 0.5, t0 + acc, Math.min(len, 2.2), 0.16);
+          bell(f * 0.5, t0 + acc, Math.min(len, 2.2), 0.1);
         }
       }
       acc += len;
+    }
+
+    /* 和声（左手）：低音 + 三音分解和弦，错开 55ms 拨出来 */
+    var cAt = 0;
+    for (var j = 0; j < CHORDS.length; j++) {
+      var ch = CHORDS[j];
+      var v = VOICE[ch[0]];
+      var clen = ch[1] * beat;
+      if (!v) { cAt += clen; continue; }
+      for (var k = 0; k < v.length; k++) {
+        bell(NOTE[v[k]], t0 + cAt + k * 0.055, Math.min(clen * 0.55, 1.5), 0.17 - k * 0.02);
+      }
+      bell(NOTE[v[0]] * 0.5, t0 + cAt, Math.min(clen * 0.8, 2.0), 0.19);
+      cAt += clen;
     }
 
     musicTimer = setTimeout(scheduleSong, acc * 1000 - 400);
